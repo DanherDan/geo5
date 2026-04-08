@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Quiz Pro">
+<meta name="theme-color" content="#0f1b35">
+<title>Quiz Pro</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0f1b35;--bg2:#162040;--bg3:#1d2a50;
+  --card:#1a2645;--card2:#203058;
+  --text:#fff;--text2:#a8bcd8;--text3:#5a7a9a;
+  --accent:#4dd9e8;--green:#06d6a0;--red:#ff6b6b;
+  --yellow:#ffd166;--purple:#c77dff;--orange:#ffa552;
+  --r:18px;--r2:12px;--r3:26px;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;overflow-x:hidden}
+body{display:flex;flex-direction:column;min-height:100vh;min-height:-webkit-fill-available}
+.screen{display:none;flex-direction:column;min-height:100vh;min-height:-webkit-fill-available}
+.screen.active{display:flex}
+.scroll{flex:1;overflow-y:auto;padding:24px 20px;padding-top:calc(env(safe-area-inset-top,20px)+28px);padding-bottom:calc(env(safe-area-inset-bottom,20px)+28px)}
+.home-icon{width:96px;height:96px;border-radius:28px;background:linear-gradient(135deg,#4dd9e8,#06d6a0);display:flex;align-items:center;justify-content:center;font-size:50px;margin:0 auto 18px}
+.home-title{font-size:30px;font-weight:700;text-align:center;margin-bottom:6px}
+.home-sub{font-size:14px;color:var(--text2);text-align:center;margin-bottom:24px;line-height:1.6}
+.stats-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:24px}
+.stat-card{background:var(--card);border-radius:var(--r2);padding:12px 8px;text-align:center;border:1px solid var(--card2)}
+.stat-val{font-size:20px;font-weight:700;color:var(--accent)}
+.stat-lbl{font-size:11px;color:var(--text3);margin-top:2px}
+.sec-lbl{font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:9px}
+.cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:20px}
+.cat-btn{background:var(--card);border:2px solid var(--card2);border-radius:var(--r);padding:12px 8px;text-align:center;cursor:pointer;transition:.2s}
+.cat-btn.on{border-color:var(--accent);background:rgba(77,217,232,.1)}
+.cat-icon{font-size:24px;margin-bottom:4px}
+.cat-lbl{font-size:12px;font-weight:600;color:var(--text2);line-height:1.3}
+.cat-btn.on .cat-lbl{color:var(--text)}
+.cat-count{font-size:10px;color:var(--text3);margin-top:1px}
+.diff-row{display:flex;gap:8px;margin-bottom:20px}
+.diff-chip{flex:1;padding:10px 4px;border-radius:20px;border:1.5px solid var(--card2);background:transparent;color:var(--text2);font-size:13px;font-weight:600;cursor:pointer;text-align:center;transition:.2s}
+.diff-chip.on{border-color:var(--accent);background:rgba(77,217,232,.12);color:var(--accent)}
+.count-row{display:flex;gap:10px;margin-bottom:24px}
+.cnt-btn{flex:1;padding:13px 4px;border-radius:var(--r);border:2px solid var(--card2);background:var(--card);color:var(--text2);font-size:22px;font-weight:700;cursor:pointer;text-align:center;transition:.2s}
+.cnt-btn span{display:block;font-size:11px;font-weight:500;color:var(--text3);margin-top:2px}
+.cnt-btn.on{border-color:var(--yellow);background:rgba(255,209,102,.1);color:var(--yellow)}
+.cnt-btn.on span{color:rgba(255,209,102,.7)}
+.start-btn{width:100%;padding:16px;border-radius:var(--r3);background:linear-gradient(135deg,#4dd9e8,#06d6a0);border:none;color:#0f1b35;font-size:17px;font-weight:800;cursor:pointer}
+.start-btn:active{transform:scale(.97)}
+.quiz-top{padding:14px 20px 10px;padding-top:calc(env(safe-area-inset-top,20px)+14px);background:var(--bg)}
+.quiz-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.back-btn{width:38px;height:38px;border-radius:50%;background:var(--card);border:none;color:var(--text2);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.q-ctr{font-size:14px;font-weight:600;color:var(--text2)}
+.score-pill{background:var(--card);border-radius:20px;padding:7px 14px;font-size:14px;font-weight:700;color:var(--yellow)}
+.prog-track{height:5px;background:var(--card2);border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--green));border-radius:3px;transition:width .5s ease}
+.streak-live{display:inline-flex;align-items:center;gap:4px;background:rgba(255,209,102,.15);border-radius:12px;padding:5px 10px;font-size:12px;font-weight:700;color:var(--yellow)}
+.quiz-body{flex:1;padding:14px 18px;display:flex;flex-direction:column;gap:11px;overflow-y:auto}
+.cat-chip{display:inline-flex;align-items:center;gap:5px;background:var(--card);border-radius:20px;padding:6px 13px;font-size:12px;font-weight:600;color:var(--text2)}
+.d-chip{font-size:10px;padding:2px 7px;border-radius:10px;font-weight:700;margin-left:3px}
+.d-leicht{background:rgba(6,214,160,.15);color:#06d6a0}
+.d-mittel{background:rgba(255,209,102,.15);color:#ffd166}
+.d-schwer{background:rgba(199,125,255,.15);color:#c77dff}
+.flag-box{text-align:center;font-size:80px;padding:14px;background:var(--card);border-radius:var(--r);line-height:1.2}
+.q-box{background:var(--card);border-radius:var(--r);padding:18px;font-size:17px;font-weight:600;line-height:1.55;color:var(--text);min-height:70px;display:flex;align-items:center;border:1px solid var(--card2)}
+.opts{display:flex;flex-direction:column;gap:9px}
+.opt{background:var(--card);border:2px solid var(--card2);border-radius:var(--r2);padding:14px 15px;font-size:15px;font-weight:500;color:var(--text);cursor:pointer;text-align:left;display:flex;align-items:center;gap:11px;transition:.15s}
+.opt:active:not(:disabled){transform:scale(.98)}
+.opt-l{width:29px;height:29px;border-radius:50%;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--text2);flex-shrink:0;transition:.15s}
+.opt.correct{background:rgba(6,214,160,.1);border-color:var(--green)}
+.opt.correct .opt-l{background:var(--green);color:#0f1b35}
+.opt.wrong{background:rgba(255,107,107,.1);border-color:var(--red)}
+.opt.wrong .opt-l{background:var(--red);color:#fff}
+.opt:disabled{cursor:default}
+.fb{border-radius:var(--r2);padding:13px 15px;font-size:14px;line-height:1.6}
+.fb.correct{background:rgba(6,214,160,.1);border:1px solid rgba(6,214,160,.3);color:var(--green)}
+.fb.wrong{background:rgba(255,107,107,.08);border:1px solid rgba(255,107,107,.25);color:var(--red)}
+.fb strong{color:var(--text)}
+.next-fab{position:sticky;bottom:calc(env(safe-area-inset-bottom,20px)+12px);margin:10px 18px 0;padding:15px;border-radius:var(--r3);background:linear-gradient(135deg,#4dd9e8,#06d6a0);border:none;color:#0f1b35;font-size:16px;font-weight:800;cursor:pointer;width:calc(100% - 36px)}
+.next-fab:active{transform:scale(.97)}
+.spacer{height:80px}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:flex-end;justify-content:center;z-index:100;padding-bottom:env(safe-area-inset-bottom,0)}
+.modal{background:var(--bg2);border-radius:var(--r) var(--r) 0 0;padding:28px 22px;width:100%;max-width:500px}
+.modal-title{font-size:20px;font-weight:700;margin-bottom:8px;text-align:center}
+.modal-sub{font-size:14px;color:var(--text2);text-align:center;margin-bottom:22px;line-height:1.5}
+.modal-btns{display:flex;flex-direction:column;gap:10px}
+.btn-p{padding:16px;border-radius:var(--r3);background:linear-gradient(135deg,#4dd9e8,#06d6a0);border:none;color:#0f1b35;font-size:16px;font-weight:800;cursor:pointer;width:100%}
+.btn-s{padding:15px;border-radius:var(--r3);background:var(--card);border:1px solid var(--card2);color:var(--text);font-size:16px;font-weight:600;cursor:pointer;width:100%}
+.btn-p:active,.btn-s:active{transform:scale(.97)}
+.res-inner{padding:32px 20px;padding-top:calc(env(safe-area-inset-top,20px)+20px);padding-bottom:calc(env(safe-area-inset-bottom,20px)+24px);overflow-y:auto;flex:1}
+.res-emoji{font-size:66px;text-align:center;margin-bottom:12px}
+.res-title{font-size:24px;font-weight:700;text-align:center;margin-bottom:6px}
+.res-sub{font-size:14px;color:var(--text2);text-align:center;margin-bottom:20px}
+.res-score{font-size:58px;font-weight:800;text-align:center;color:var(--accent);margin-bottom:4px}
+.res-lbl{font-size:13px;color:var(--text3);text-align:center;margin-bottom:22px}
+.res-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:18px}
+.res-card{background:var(--card);border-radius:var(--r2);padding:13px 8px;text-align:center;border:1px solid var(--card2)}
+.res-card-val{font-size:22px;font-weight:700}
+.res-card-lbl{font-size:11px;color:var(--text3);margin-top:2px}
+.streak-banner{background:rgba(255,209,102,.1);border:1px solid rgba(255,209,102,.3);border-radius:var(--r2);padding:11px 14px;text-align:center;color:var(--yellow);font-size:14px;font-weight:600;margin-bottom:16px}
+.cat-results{background:var(--card);border-radius:var(--r);padding:15px;margin-bottom:20px;border:1px solid var(--card2)}
+.cat-res-title{font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:12px}
+.cat-res-row{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.cat-res-lbl{font-size:13px;color:var(--text2);width:110px;flex-shrink:0}
+.cat-res-track{flex:1;height:8px;background:var(--card2);border-radius:4px;overflow:hidden}
+.cat-res-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--green));transition:width .8s ease}
+.cat-res-pct{font-size:12px;font-weight:600;color:var(--text2);width:34px;text-align:right}
+.res-btns{display:flex;flex-direction:column;gap:10px}
+.wrong-list{background:var(--card);border-radius:var(--r);padding:15px;margin-bottom:20px;border:1px solid var(--card2)}
+.wrong-title{font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:12px}
+.wrong-item{padding:10px 12px;background:rgba(255,107,107,.07);border-radius:var(--r2);margin-bottom:8px;border:1px solid rgba(255,107,107,.2);font-size:13px;color:var(--text2);line-height:1.5}
+.wrong-item strong{color:var(--text);display:block;margin-bottom:3px}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div class="screen active" id="homeScreen">
+  <div class="scroll">
+    <div class="home-icon">🧠</div>
+    <div class="home-title">Quiz Pro</div>
+    <div class="home-sub">Geographie · Flaggen · Mathe<br>Physik · Chemie · Allgemeinwissen</div>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-val" id="sPlayed">0</div><div class="stat-lbl">Gespielt</div></div>
+      <div class="stat-card"><div class="stat-val" id="sBest">–</div><div class="stat-lbl">Bestes %</div></div>
+      <div class="stat-card"><div class="stat-val" id="sCorrect">0</div><div class="stat-lbl">Richtig</div></div>
+    </div>
+    <div class="sec-lbl">Kategorien</div>
+    <div class="cat-grid" id="catGrid"></div>
+    <div class="sec-lbl">Schwierigkeit</div>
+    <div class="diff-row" id="diffRow"></div>
+    <div class="sec-lbl">Wie viele Fragen?</div>
+    <div class="count-row">
+      <button class="cnt-btn on" id="cnt10" onclick="setCount(10)">10<span>Schnell</span></button>
+      <button class="cnt-btn" id="cnt20" onclick="setCount(20)">20<span>Mittel</span></button>
+      <button class="cnt-btn" id="cnt30" onclick="setCount(30)">30<span>Profi</span></button>
+    </div>
+    <button class="start-btn" onclick="startQuiz()">Los geht's!</button>
+    <div style="height:14px"></div>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div class="screen" id="quizScreen">
+  <div class="quiz-top">
+    <div class="quiz-hdr">
+      <button class="back-btn" onclick="goHome()">&#8592;</button>
+      <div class="q-ctr" id="qCtr">1/10</div>
+      <div style="display:flex;align-items:center;gap:7px">
+        <div id="streakEl" style="display:none" class="streak-live">🔥 <span id="streakNum">0</span></div>
+        <div class="score-pill" id="scorePill">0 Pkt</div>
+      </div>
+    </div>
+    <div class="prog-track"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+  </div>
+  <div class="quiz-body" id="quizBody"></div>
+  <button class="next-fab" id="nextFab" style="display:none" onclick="nextQ()">Weiter →</button>
+</div>
+
+<!-- REPEAT MODAL -->
+<div id="repeatModal" style="display:none">
+  <div class="modal-bg">
+    <div class="modal">
+      <div class="modal-title">Falsche Fragen wiederholen?</div>
+      <div class="modal-sub" id="repeatSub">Du hast X Fragen falsch beantwortet. Möchtest du diese nochmal üben?</div>
+      <div class="modal-btns">
+        <button class="btn-p" onclick="repeatWrong()">Ja, nochmal üben!</button>
+        <button class="btn-s" onclick="showResultFinal()">Nein, zum Ergebnis</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div class="screen" id="resultScreen">
+  <div class="res-inner" id="resInner"></div>
+</div>
+
+<script>
+const CATS_DEF=[
+  {id:'capitals',label:'Hauptstädte',icon:'🏛️'},
+  {id:'countries',label:'Länder & Kontinente',icon:'🌐'},
+  {id:'nature',label:'Flüsse & Gebirge',icon:'⛰️'},
+  {id:'flags',label:'Flaggen',icon:'🚩'},
+  {id:'location',label:'Karten & Lagen',icon:'📍'},
+  {id:'math',label:'Mathematik',icon:'🔢'},
+  {id:'physics',label:'Physik',icon:'⚡'},
+  {id:'chemistry',label:'Chemie',icon:'🧪'},
+  {id:'general',label:'Allgemeinwissen',icon:'💡'},
+];
+
+const ALL_QS = [
+// ── HAUPTSTÄDTE ──────────────────────────────────────────────────────────
+{q:"Was ist die Hauptstadt von Australien?",o:["Sydney","Melbourne","Canberra","Brisbane"],a:2,cat:"capitals",diff:"leicht",hint:"Als Kompromiss zwischen Sydney und Melbourne gewählt."},
+{q:"Was ist die Hauptstadt von Kanada?",o:["Toronto","Vancouver","Montreal","Ottawa"],a:3,cat:"capitals",diff:"leicht",hint:"Liegt in Ontario, direkt an der Grenze zu Quebec."},
+{q:"Was ist die Hauptstadt von Brasilien?",o:["Rio de Janeiro","São Paulo","Brasília","Salvador"],a:2,cat:"capitals",diff:"leicht",hint:"Wurde 1960 als völlig neue Stadt zur Hauptstadt."},
+{q:"Was ist die Hauptstadt von Japan?",o:["Osaka","Kyoto","Hiroshima","Tokio"],a:3,cat:"capitals",diff:"leicht",hint:"Bevölkerungsreichste Metropolregion der Welt."},
+{q:"Was ist die Hauptstadt von Mexiko?",o:["Guadalajara","Monterrey","Puebla","Mexiko-Stadt"],a:3,cat:"capitals",diff:"leicht",hint:"Liegt auf einem Hochplateau auf 2240m Höhe."},
+{q:"Was ist die Hauptstadt der Türkei?",o:["Istanbul","Ankara","Izmir","Bursa"],a:1,cat:"capitals",diff:"mittel",hint:"Atatürk verlegte die Hauptstadt 1923 dorthin."},
+{q:"Was ist die Hauptstadt von Argentinien?",o:["Montevideo","Santiago","Buenos Aires","Córdoba"],a:2,cat:"capitals",diff:"mittel",hint:"Bedeutet auf Spanisch 'Gute Lüfte'."},
+{q:"Was ist die Hauptstadt von Ägypten?",o:["Alexandria","Kairo","Luxor","Gizeh"],a:1,cat:"capitals",diff:"leicht",hint:"Eine der größten Städte Afrikas, am Nil gelegen."},
+{q:"Was ist die Hauptstadt von Südkorea?",o:["Busan","Incheon","Daegu","Seoul"],a:3,cat:"capitals",diff:"leicht",hint:"Über 10 Millionen Einwohner in der Kernstadt."},
+{q:"Was ist die Hauptstadt von Kasachstan?",o:["Almaty","Taschkent","Astana","Bischkek"],a:2,cat:"capitals",diff:"schwer",hint:"1997 von Almaty verlegt, hieß zwischenzeitlich Nur-Sultan."},
+{q:"Was ist die Hauptstadt von Myanmar?",o:["Rangun","Mandalay","Naypyidaw","Pagan"],a:2,cat:"capitals",diff:"schwer",hint:"2006 als neue Stadt mitten im Dschungel gebaut."},
+{q:"Was ist die höchste Hauptstadt der Welt?",o:["Quito","Bogotá","La Paz","Thimphu"],a:2,cat:"capitals",diff:"schwer",hint:"Bolivianische Anden, fast 3.700 Meter hoch."},
+{q:"Was ist die Hauptstadt von Norwegen?",o:["Bergen","Stavanger","Trondheim","Oslo"],a:3,cat:"capitals",diff:"leicht",hint:"Liegt am Ende eines Fjords."},
+{q:"Was ist die Hauptstadt von Neuseeland?",o:["Auckland","Christchurch","Hamilton","Wellington"],a:3,cat:"capitals",diff:"mittel",hint:"Am südlichsten Ende der Nordinsel."},
+{q:"Was ist die Hauptstadt von Kenia?",o:["Mombasa","Nairobi","Nakuru","Kisumu"],a:1,cat:"capitals",diff:"leicht",hint:"Bedeutet auf Massai 'Ort des kühlen Wassers'."},
+{q:"Was ist die Hauptstadt von Indien?",o:["Mumbai","Kolkata","Chennai","Neu-Delhi"],a:3,cat:"capitals",diff:"leicht",hint:"Im Norden Indiens, Teil einer Hauptstadtregion."},
+{q:"Was ist die Hauptstadt von Saudi-Arabien?",o:["Dschidda","Mekka","Medina","Riad"],a:3,cat:"capitals",diff:"mittel",hint:"Liegt im Zentrum des Landes, nicht an der Küste."},
+{q:"Was ist die Hauptstadt von Südafrika (Verwaltung)?",o:["Kapstadt","Durban","Johannesburg","Pretoria"],a:3,cat:"capitals",diff:"mittel",hint:"Südafrika hat drei Hauptstädte."},
+{q:"Was ist die Hauptstadt von Thailand?",o:["Chiang Mai","Pattaya","Phuket","Bangkok"],a:3,cat:"capitals",diff:"leicht",hint:"Offiziell sehr lang: Krung Thep Maha Nakhon."},
+{q:"Was ist die Hauptstadt von Iran?",o:["Isfahan","Shiraz","Mashhad","Teheran"],a:3,cat:"capitals",diff:"mittel",hint:"Liegt am Fuße des Elburs-Gebirges."},
+{q:"Was ist die Hauptstadt von Indonesien?",o:["Surabaya","Bandung","Bali","Jakarta"],a:3,cat:"capitals",diff:"leicht",hint:"Wird wegen Überflutungsproblemen verlegt."},
+{q:"Was ist die Hauptstadt von Kolumbien?",o:["Medellín","Cali","Cartagena","Bogotá"],a:3,cat:"capitals",diff:"mittel",hint:"Liegt auf 2600m Höhe in den Anden."},
+{q:"Was ist die Hauptstadt von Nigeria?",o:["Lagos","Kano","Ibadan","Abuja"],a:3,cat:"capitals",diff:"mittel",hint:"Wurde extra als neue Hauptstadt in der Mitte des Landes gebaut."},
+{q:"Was ist die Hauptstadt von Vietnam?",o:["Ho-Chi-Minh-Stadt","Da Nang","Hue","Hanoi"],a:3,cat:"capitals",diff:"mittel",hint:"Im Norden des Landes, früher Nordvietnam."},
+{q:"Was ist die Hauptstadt von Pakistan?",o:["Karachi","Lahore","Peshawar","Islamabad"],a:3,cat:"capitals",diff:"mittel",hint:"Wurde in den 1960ern als neue Hauptstadt geplant."},
+{q:"Was ist die Hauptstadt der Ukraine?",o:["Charkiw","Lwiw","Odessa","Kiew"],a:3,cat:"capitals",diff:"leicht",hint:"Am Fluss Dnjepr gelegen, eine der ältesten Städte Europas."},
+{q:"Was ist die Hauptstadt von Polen?",o:["Krakau","Breslau","Gdańsk","Warschau"],a:3,cat:"capitals",diff:"leicht",hint:"An der Weichsel gelegen, im Zweiten Weltkrieg fast vollständig zerstört."},
+{q:"Was ist die Hauptstadt von Marokko?",o:["Casablanca","Marrakesch","Fes","Rabat"],a:3,cat:"capitals",diff:"mittel",hint:"Nicht die bekannteste oder größte Stadt des Landes!"},
+{q:"Was ist die Hauptstadt der Schweiz?",o:["Zürich","Genf","Basel","Bern"],a:3,cat:"capitals",diff:"mittel",hint:"Offiziell 'Bundesstadt' – keine Hauptstadt im formellen Sinne."},
+{q:"Was ist die Hauptstadt von Griechenland?",o:["Thessaloniki","Heraklion","Korinth","Athen"],a:3,cat:"capitals",diff:"leicht",hint:"Geburtsstätte der Demokratie."},
+
+// ── LÄNDER & KONTINENTE ──────────────────────────────────────────────────
+{q:"Auf welchem Kontinent liegt Ägypten?",o:["Asien","Naher Osten","Afrika","Europa"],a:2,cat:"countries",diff:"leicht",hint:"Der zweitgrößte Kontinent der Erde."},
+{q:"Welches ist das größte Land der Welt nach Fläche?",o:["Kanada","China","USA","Russland"],a:3,cat:"countries",diff:"leicht",hint:"Erstreckt sich über 11 Zeitzonen."},
+{q:"Wie viele Länder hat Afrika?",o:["44","54","62","71"],a:1,cat:"countries",diff:"mittel",hint:"Kontinent mit den meisten Ländern weltweit."},
+{q:"Welches Land hat die meisten Nachbarländer?",o:["Russland","China","Brasilien","Deutschland"],a:1,cat:"countries",diff:"schwer",hint:"Grenzt an 14 verschiedene Staaten."},
+{q:"Welche Länder sind vollständig von einem anderen umschlossen?",o:["Monaco","Vatikan","San Marino","Vatikan und San Marino"],a:3,cat:"countries",diff:"mittel",hint:"Beide liegen vollständig innerhalb Italiens."},
+{q:"Welches ist das bevölkerungsreichste Land?",o:["China","USA","Indonesien","Indien"],a:3,cat:"countries",diff:"leicht",hint:"Hat China 2023 überholt."},
+{q:"Welches Land hat die längste Küstenlinie?",o:["Russland","Australien","Norwegen","Kanada"],a:3,cat:"countries",diff:"mittel",hint:"Viele Inseln und zerklüftete Küsten in Nordamerika."},
+{q:"Welches ist das kleinste Land der Welt?",o:["Monaco","Liechtenstein","San Marino","Vatikanstadt"],a:3,cat:"countries",diff:"leicht",hint:"Liegt mitten in Rom."},
+{q:"In welchem Kontinent liegt Neuguinea?",o:["Asien","Australien/Ozeanien","Südostasien","Pazifik"],a:1,cat:"countries",diff:"mittel",hint:"Zweitgrößte Insel der Welt, nördlich von Australien."},
+{q:"Welches Land grenzt an die meisten Ozeane?",o:["Kanada","Russland","USA","Australien"],a:1,cat:"countries",diff:"schwer",hint:"Grenzt an Pazifik, Atlantik und Arktischen Ozean."},
+{q:"Welches Land hat als einziges keine Nachbarländer und liegt auf einem eigenen Kontinent?",o:["Neuseeland","Island","Japan","Australien"],a:3,cat:"countries",diff:"leicht",hint:"Kontinent und Land gleichzeitig."},
+{q:"Wie viele Länder hat Europa?",o:["40","44","47","51"],a:2,cat:"countries",diff:"schwer",hint:"Abhängig von der Definition, Kosovo eingeschlossen."},
+{q:"Welches ist das dünnbesiedeltste Land der Welt?",o:["Island","Kanada","Australien","Mongolei"],a:3,cat:"countries",diff:"schwer",hint:"Weniger als 2 Einwohner pro Quadratkilometer."},
+{q:"Welches Land liegt sowohl in Europa als auch in Asien?",o:["Türkei","Iran","Russland","Beide: Türkei und Russland"],a:3,cat:"countries",diff:"mittel",hint:"Der Ural und der Bosporus sind Grenzen."},
+{q:"Wie viele souveräne Länder gibt es auf der Welt?",o:["172","183","193","204"],a:2,cat:"countries",diff:"schwer",hint:"UN-Mitgliedsstaaten plus Vatikan und Kosovo."},
+
+// ── FLÜSSE & GEBIRGE ──────────────────────────────────────────────────────
+{q:"Welcher Fluss ist der längste der Welt?",o:["Amazonas","Jangtse","Mississippi","Nil"],a:3,cat:"nature",diff:"leicht",hint:"Fließt durch Ägypten ins Mittelmeer."},
+{q:"Wie hoch ist der Mount Everest?",o:["8.516 m","8.611 m","8.848 m","9.001 m"],a:2,cat:"nature",diff:"mittel",hint:"Offizielle Messung 2020."},
+{q:"Welches Gebirge ist das längste der Welt?",o:["Himalaya","Rocky Mountains","Alpen","Anden"],a:3,cat:"nature",diff:"mittel",hint:"Entlang der gesamten Westküste Südamerikas."},
+{q:"Wo entspringt der Rhein?",o:["Schwarzwald","Schweizer Alpen","Vogesen","Österreich"],a:1,cat:"nature",diff:"mittel",hint:"In der Nähe des Rheinfalls in der Schweiz."},
+{q:"Welches Gebirge trennt Europa von Asien?",o:["Kaukasus","Ural","Karpaten","Balkan"],a:1,cat:"nature",diff:"mittel",hint:"Zieht sich durch Russland von Nord nach Süd."},
+{q:"Was ist der tiefste See der Welt?",o:["Kaspisches Meer","Titicacasee","Baikalsee","Tanganjikasee"],a:2,cat:"nature",diff:"mittel",hint:"Sibirien, enthält 20% des weltweiten Süßwassers."},
+{q:"Welcher Fluss fließt durch die meisten Länder?",o:["Nil","Amazonas","Donau","Rhein"],a:2,cat:"nature",diff:"schwer",hint:"Fließt durch 10 Länder in Europa."},
+{q:"Was ist der höchste Vulkan der Welt?",o:["Kilimandscharo","Mauna Kea","Ojos del Salado","Aconcagua"],a:2,cat:"nature",diff:"schwer",hint:"In den Anden, Grenze Chile/Argentinien."},
+{q:"Welcher Fluss ist der wasserreichste der Welt?",o:["Nil","Jangtse","Amazonas","Kongo"],a:2,cat:"nature",diff:"mittel",hint:"Trägt mehr Wasser als die nächsten sieben Flüsse zusammen."},
+{q:"Was ist der größte See der Welt?",o:["Oberer See","Baikalsee","Aral","Kaspisches Meer"],a:3,cat:"nature",diff:"mittel",hint:"Obwohl 'Meer' im Namen – es ist ein See."},
+{q:"Wo liegt der höchste Wasserfall der Welt?",o:["Brasilien","Kanada","Venezuela","Sambia"],a:2,cat:"nature",diff:"schwer",hint:"Salto Ángel – benannt nach einem amerikanischen Piloten."},
+{q:"In welchem Gebirge liegt der Mont Blanc?",o:["Pyrenäen","Vogesen","Alpen","Apennin"],a:2,cat:"nature",diff:"leicht",hint:"Höchster Berg Westeuropas."},
+{q:"Welches ist das größte Deltagebiet der Welt?",o:["Nildelta","Mekong-Delta","Gangesdelta","Amazonas-Delta"],a:2,cat:"nature",diff:"schwer",hint:"Im Süden von Bangladesch und Indien."},
+{q:"Wie heißt der tiefste Punkt der Erdoberfläche?",o:["Marianengraben","Tongagraben","Puerto-Rico-Graben","Philippinengraben"],a:0,cat:"nature",diff:"schwer",hint:"Im Pazifik, fast 11 km tief."},
+{q:"Welcher Fluss fließt durch Paris?",o:["Loire","Rhône","Mosel","Seine"],a:3,cat:"nature",diff:"leicht",hint:"Der Eiffelturm steht an seinem Ufer."},
+
+// ── KARTEN & LAGEN ────────────────────────────────────────────────────────
+{q:"Welches Meer liegt zwischen Europa und Afrika?",o:["Rotes Meer","Schwarzes Meer","Arabisches Meer","Mittelmeer"],a:3,cat:"location",diff:"leicht",hint:"Beliebtes Urlaubsziel für Deutsche."},
+{q:"In welchem Kontinent liegt der Amazonas-Regenwald?",o:["Nordamerika","Afrika","Mittelamerika","Südamerika"],a:3,cat:"location",diff:"leicht",hint:"Der größte Regenwald der Erde."},
+{q:"Wo liegt Island geografisch?",o:["Arktis","Skandinavien","Nordpazifik","Nordatlantik"],a:3,cat:"location",diff:"mittel",hint:"Liegt auf dem Mittelatlantischen Rücken."},
+{q:"In welchem Ozean liegt Madagaskar?",o:["Atlantik","Pazifik","Südlicher Ozean","Indischer Ozean"],a:3,cat:"location",diff:"mittel",hint:"Viertgrößte Insel der Welt, östlich von Afrika."},
+{q:"Durch welche zwei Kontinente verläuft der Nullmeridian?",o:["Europa und Asien","Asien und Afrika","Europa und Afrika","Nord- und Südamerika"],a:2,cat:"location",diff:"mittel",hint:"Er verläuft durch Greenwich in London."},
+{q:"Auf welcher Insel liegt der Staat Haiti?",o:["Kuba","Puerto Rico","Jamaika","Hispaniola"],a:3,cat:"location",diff:"schwer",hint:"Haiti teilt diese Insel mit der Dominikanischen Republik."},
+{q:"Wo liegt das Tote Meer?",o:["Ägypten und Libyen","Saudi-Arabien und Irak","Syrien und Libanon","Israel, Jordanien und Palästina"],a:3,cat:"location",diff:"mittel",hint:"Tief unter Meeresspiegel, extrem salzig."},
+{q:"In welchem Ozean liegt Hawaii?",o:["Atlantik","Indischer Ozean","Arktischer Ozean","Pazifik"],a:3,cat:"location",diff:"leicht",hint:"Der größte Ozean der Welt."},
+{q:"Welches Gebirge liegt an der Grenze zwischen Frankreich und Spanien?",o:["Alpen","Apennin","Pyrenäen","Karpaten"],a:2,cat:"location",diff:"leicht",hint:"Trennt die Iberische Halbinsel vom Rest Europas."},
+{q:"Welches Meer liegt zwischen Australien und Neuseeland?",o:["Korallenmeer","Tasmansee","Timorsee","Arabisches Meer"],a:1,cat:"location",diff:"schwer",hint:"Benannt nach einem niederländischen Entdecker."},
+{q:"In welchem Land befindet sich der Suezkanal?",o:["Israel","Jordanien","Saudi-Arabien","Ägypten"],a:3,cat:"location",diff:"mittel",hint:"Verbindet Mittelmeer und Rotes Meer."},
+{q:"Wo liegt Grönland politisch gesehen?",o:["Kanada","USA","Island","Dänemark"],a:3,cat:"location",diff:"mittel",hint:"Autonomes Territorium eines europäischen Landes."},
+{q:"Welcher Kontinent hat keinen permanenten menschlichen Wohnsitz?",o:["Arktis","Antarktis","Ozeanien","Arktika"],a:1,cat:"location",diff:"mittel",hint:"Nur Forscher in Stationen."},
+{q:"Durch welches Land fließt der Amazonas größtenteils?",o:["Peru","Kolumbien","Bolivien","Brasilien"],a:3,cat:"location",diff:"leicht",hint:"Das größte Land Südamerikas."},
+{q:"Welches Meer liegt zwischen der arabischen Halbinsel und Afrika?",o:["Arabisches Meer","Persischer Golf","Rotes Meer","Indischer Ozean"],a:2,cat:"location",diff:"mittel",hint:"Suezkanal liegt an seinem nördlichen Ende."},
+
+// ── FLAGGEN ────────────────────────────────────────────────────────────────
+{q:"Welches Land hat diese Flagge?",flag:"🇩🇪",o:["Österreich","Belgien","Deutschland","Niederlande"],a:2,cat:"flags",diff:"leicht",hint:"Schwarz-Rot-Gold – Farben der Demokratiebewegung."},
+{q:"Welches Land hat diese Flagge?",flag:"🇫🇷",o:["Irland","Frankreich","Italien","Belgien"],a:1,cat:"flags",diff:"leicht",hint:"Blau-Weiß-Rot, Trikolore der Revolution."},
+{q:"Welches Land hat diese Flagge?",flag:"🇬🇧",o:["Australien","USA","Neuseeland","Vereinigtes Königreich"],a:3,cat:"flags",diff:"leicht",hint:"Union Jack – vereint drei Kreuze."},
+{q:"Welches Land hat diese Flagge?",flag:"🇯🇵",o:["China","Singapur","Japan","Südkorea"],a:2,cat:"flags",diff:"leicht",hint:"Weiß mit rotem Kreis."},
+{q:"Welches Land hat diese Flagge?",flag:"🇧🇷",o:["Argentinien","Kolumbien","Bolivien","Brasilien"],a:3,cat:"flags",diff:"leicht",hint:"Grün-Gelb mit Erdkugel und Sternen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇨🇦",o:["USA","Dänemark","Kanada","Norwegen"],a:2,cat:"flags",diff:"leicht",hint:"Rotes Ahornblatt auf Weiß."},
+{q:"Welches Land hat diese Flagge?",flag:"🇦🇺",o:["Neuseeland","Fidschi","Tuvalu","Australien"],a:3,cat:"flags",diff:"mittel",hint:"Union Jack plus Sterne des Südlichen Kreuzes."},
+{q:"Welches Land hat diese Flagge?",flag:"🇨🇭",o:["Österreich","Dänemark","Schweden","Schweiz"],a:3,cat:"flags",diff:"leicht",hint:"Rotes Quadrat mit weißem Kreuz – quadratische Form."},
+{q:"Welches Land hat diese Flagge?",flag:"🇮🇹",o:["Irland","Frankreich","Portugal","Italien"],a:3,cat:"flags",diff:"leicht",hint:"Grün-Weiß-Rot."},
+{q:"Welches Land hat diese Flagge?",flag:"🇪🇸",o:["Andorra","Spanien","Portugal","Kolumbien"],a:1,cat:"flags",diff:"leicht",hint:"Rot-Gelb-Rot mit Wappen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇲🇽",o:["Peru","Guatemala","Mexiko","Bolivien"],a:2,cat:"flags",diff:"leicht",hint:"Grün-Weiß-Rot mit Adler-Wappen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇳🇴",o:["Dänemark","Island","Finnland","Norwegen"],a:3,cat:"flags",diff:"mittel",hint:"Rotes Kreuz mit blauer Kontur auf Weiß."},
+{q:"Welches Land hat diese Flagge?",flag:"🇩🇰",o:["Norwegen","Dänemark","Schweiz","Finnland"],a:1,cat:"flags",diff:"mittel",hint:"Rotes Kreuz auf Weiß – älteste Nationalflagge der Welt."},
+{q:"Welches Land hat diese Flagge?",flag:"🇸🇪",o:["Norwegen","Finnland","Dänemark","Schweden"],a:3,cat:"flags",diff:"mittel",hint:"Blaue Flagge mit gelbem Kreuz."},
+{q:"Welches Land hat diese Flagge?",flag:"🇫🇮",o:["Norwegen","Schweden","Estland","Finnland"],a:3,cat:"flags",diff:"mittel",hint:"Weißer Grund mit blauem Kreuz."},
+{q:"Welches Land hat diese Flagge?",flag:"🇷🇺",o:["Slowenien","Estland","Russland","Weißrussland"],a:2,cat:"flags",diff:"leicht",hint:"Weiß-Blau-Rot horizontal."},
+{q:"Welches Land hat diese Flagge?",flag:"🇺🇦",o:["Schweden","Ukraine","Kasachstan","Slowenien"],a:1,cat:"flags",diff:"mittel",hint:"Blau oben, Gelb unten – Himmel und Weizenfeld."},
+{q:"Welches Land hat diese Flagge?",flag:"🇵🇱",o:["Österreich","Indonesien","Polen","Monaco"],a:2,cat:"flags",diff:"leicht",hint:"Weiß oben, Rot unten."},
+{q:"Welches Land hat diese Flagge?",flag:"🇦🇹",o:["Lettland","Polen","Dänemark","Österreich"],a:3,cat:"flags",diff:"leicht",hint:"Rot-Weiß-Rot – eines der ältesten Wappen Europas."},
+{q:"Welches Land hat diese Flagge?",flag:"🇨🇳",o:["Vietnam","China","Nordkorea","Laos"],a:1,cat:"flags",diff:"leicht",hint:"Rotes Feld mit großem und vier kleinen Sternen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇮🇳",o:["Myanmar","Indien","Sri Lanka","Bangladesch"],a:1,cat:"flags",diff:"leicht",hint:"Orange-Weiß-Grün mit Ashoka-Chakra."},
+{q:"Welches Land hat diese Flagge?",flag:"🇰🇷",o:["Japan","China","Nordkorea","Südkorea"],a:3,cat:"flags",diff:"mittel",hint:"Weißer Grund mit Taeguk-Symbol und Trigrammen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇹🇷",o:["Aserbaidschan","Türkei","Tunesien","Pakistan"],a:1,cat:"flags",diff:"mittel",hint:"Roter Halbmond und Stern."},
+{q:"Welches Land hat diese Flagge?",flag:"🇿🇦",o:["Kenia","Namibia","Simbabwe","Südafrika"],a:3,cat:"flags",diff:"mittel",hint:"Sechs Farben und Y-förmiges Design."},
+{q:"Welches Land hat diese Flagge?",flag:"🇳🇬",o:["Niger","Kamerun","Nigeria","Ghana"],a:2,cat:"flags",diff:"mittel",hint:"Grün-Weiß-Grün."},
+{q:"Welches Land hat diese Flagge?",flag:"🇪🇬",o:["Libyen","Tunesien","Ägypten","Sudan"],a:2,cat:"flags",diff:"mittel",hint:"Rot-Weiß-Schwarz mit Adler."},
+{q:"Welches Land hat diese Flagge?",flag:"🇦🇷",o:["Chile","Uruguay","Argentinien","Paraguay"],a:2,cat:"flags",diff:"leicht",hint:"Hellblaue und weiße Streifen mit Sonnen-Symbol."},
+{q:"Welches Land hat diese Flagge?",flag:"🇧🇾",o:["Russland","Ukraine","Weißrussland","Polen"],a:2,cat:"flags",diff:"schwer",hint:"Rot-Grün mit weißem Ornamentstreifen links."},
+{q:"Welches Land hat diese Flagge?",flag:"🇳🇿",o:["Australien","Cookinseln","Samoa","Neuseeland"],a:3,cat:"flags",diff:"schwer",hint:"Wie Australien, aber Sterne sind rot ohne weiße Kontur."},
+{q:"Welches Land hat diese Flagge?",flag:"🇮🇪",o:["Irland","Elfenbeinküste","Italien","Nigeria"],a:0,cat:"flags",diff:"mittel",hint:"Grün-Weiß-Orange – das Grün steht links."},
+{q:"Welches Land hat diese Flagge?",flag:"🇧🇪",o:["Deutschland","Frankreich","Belgien","Irland"],a:2,cat:"flags",diff:"mittel",hint:"Schwarz-Gelb-Rot vertikal."},
+{q:"Welches Land hat diese Flagge?",flag:"🇳🇱",o:["Luxemburg","Frankreich","Niederlande","Russland"],a:2,cat:"flags",diff:"leicht",hint:"Rot-Weiß-Blau horizontal."},
+{q:"Welches Land hat diese Flagge?",flag:"🇨🇺",o:["Puerto Rico","Dominikanische Republik","Kuba","Haiti"],a:2,cat:"flags",diff:"mittel",hint:"Blau-Weiß-Streifen mit rotem Dreieck und Stern."},
+{q:"Welches Land hat diese Flagge?",flag:"🇬🇷",o:["Zypern","Argentinien","Griechenland","Uruguay"],a:2,cat:"flags",diff:"leicht",hint:"Blaue und weiße Streifen mit Kreuz in der Ecke."},
+{q:"Welches Land hat diese Flagge?",flag:"🇮🇱",o:["Libanon","Palästina","Israel","Jordanien"],a:2,cat:"flags",diff:"mittel",hint:"Zwei blaue Streifen und Davidstern."},
+{q:"Welches Land hat diese Flagge?",flag:"🇸🇦",o:["Jemen","Irak","Katar","Saudi-Arabien"],a:3,cat:"flags",diff:"mittel",hint:"Grüne Flagge mit Schwert und arabischer Inschrift."},
+{q:"Welches Land hat diese Flagge?",flag:"🇵🇰",o:["Bangladesch","Afghanistan","Indien","Pakistan"],a:3,cat:"flags",diff:"mittel",hint:"Grün mit weißem Halbmond und Stern, weißer Streifen links."},
+{q:"Welches Land hat diese Flagge?",flag:"🇧🇩",o:["Indien","Myanmar","Pakistan","Bangladesch"],a:3,cat:"flags",diff:"mittel",hint:"Roter Kreis auf grünem Grund – leicht versetzt nach links."},
+{q:"Welches Land hat diese Flagge?",flag:"🇲🇦",o:["Algerien","Tunesien","Marokko","Libyen"],a:2,cat:"flags",diff:"mittel",hint:"Roter Grund mit grünem Pentagramm."},
+{q:"Welches Land hat diese Flagge?",flag:"🇨🇴",o:["Venezuela","Kolumbien","Ecuador","Peru"],a:1,cat:"flags",diff:"mittel",hint:"Gelb-Blau-Rot horizontal, Gelb nimmt die Hälfte ein."},
+{q:"Welches Land hat diese Flagge?",flag:"🇻🇪",o:["Kolumbien","Trinidad","Venezuela","Guyana"],a:2,cat:"flags",diff:"mittel",hint:"Gelb-Blau-Rot mit Sternen im blauen Streifen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇵🇪",o:["Bolivien","Ecuador","Peru","Chile"],a:2,cat:"flags",diff:"mittel",hint:"Rot-Weiß-Rot vertikal."},
+{q:"Welches Land hat diese Flagge?",flag:"🇨🇱",o:["Peru","Bolivien","Chile","Ecuador"],a:2,cat:"flags",diff:"leicht",hint:"Rot-Weiß unten, Blau und Stern oben links."},
+{q:"Welches Land hat diese Flagge?",flag:"🇯🇲",o:["Bahamas","Barbados","Trinidad","Jamaika"],a:3,cat:"flags",diff:"mittel",hint:"Goldenes X auf schwarz-grünem Grund."},
+{q:"Welches Land hat diese Flagge?",flag:"🇮🇸",o:["Norwegen","Finnland","Island","Schweden"],a:2,cat:"flags",diff:"mittel",hint:"Blaue Flagge mit rotem Kreuz und weißer Kontur."},
+{q:"Welches Land hat diese Flagge?",flag:"🇵🇹",o:["Spanien","Portugal","Kuba","Mexiko"],a:1,cat:"flags",diff:"leicht",hint:"Grün und Rot mit Wappen in der Mitte."},
+{q:"Welches Land hat diese Flagge?",flag:"🇨🇿",o:["Slowakei","Philippinen","Tschechien","Kuba"],a:2,cat:"flags",diff:"mittel",hint:"Weiß-Rot mit blauem Dreieck links."},
+{q:"Welches Land hat diese Flagge?",flag:"🇷🇴",o:["Chad","Andorra","Moldau","Rumänien"],a:3,cat:"flags",diff:"mittel",hint:"Blau-Gelb-Rot vertikal."},
+{q:"Welches Land hat diese Flagge?",flag:"🇭🇺",o:["Ungarn","Bulgarien","Frankreich","Luxemburg"],a:0,cat:"flags",diff:"mittel",hint:"Rot-Weiß-Grün horizontal."},
+{q:"Welches Land hat diese Flagge?",flag:"🇧🇬",o:["Ungarn","Serbien","Bulgarien","Russland"],a:2,cat:"flags",diff:"mittel",hint:"Weiß-Grün-Rot horizontal."},
+{q:"Welches Land hat diese Flagge?",flag:"🇭🇷",o:["Bosnien","Serbien","Kroatien","Slowenien"],a:2,cat:"flags",diff:"mittel",hint:"Rot-Weiß-Blau mit Schachbrett-Wappen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇸🇰",o:["Tschechien","Slowenien","Slowakei","Kroatien"],a:2,cat:"flags",diff:"schwer",hint:"Weiß-Blau-Rot mit Wappen (Doppeladler)."},
+{q:"Welches Land hat diese Flagge?",flag:"🇱🇹",o:["Estland","Lettland","Litauen","Belarus"],a:2,cat:"flags",diff:"schwer",hint:"Gelb-Grün-Rot horizontal."},
+{q:"Welches Land hat diese Flagge?",flag:"🇱🇻",o:["Österreich","Lettland","Estland","Litauen"],a:1,cat:"flags",diff:"schwer",hint:"Dunkelrot-Weiß-Dunkelrot."},
+{q:"Welches Land hat diese Flagge?",flag:"🇪🇪",o:["Finnland","Estland","Litauen","Lettland"],a:1,cat:"flags",diff:"schwer",hint:"Blau-Schwarz-Weiß horizontal."},
+{q:"Welches Land hat diese Flagge?",flag:"🇦🇱",o:["Kosovo","Montenegro","Albanien","Nordmazedonien"],a:2,cat:"flags",diff:"schwer",hint:"Roter Grund mit schwarzem Doppeladler."},
+{q:"Welches Land hat diese Flagge?",flag:"🇷🇸",o:["Kroatien","Serbien","Montenegro","Nordmazedonien"],a:1,cat:"flags",diff:"schwer",hint:"Rot-Blau-Weiß mit Wappen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇬🇪",o:["Armenien","Aserbaidschan","Georgien","Russland"],a:2,cat:"flags",diff:"schwer",hint:"Weißer Grund mit großem roten Kreuz und vier kleineren."},
+{q:"Welches Land hat diese Flagge?",flag:"🇦🇲",o:["Georgien","Türkei","Aserbaidschan","Armenien"],a:3,cat:"flags",diff:"schwer",hint:"Rot-Blau-Orange horizontal."},
+{q:"Welches Land hat diese Flagge?",flag:"🇦🇿",o:["Aserbaidschan","Türkei","Kasachstan","Turkmenistan"],a:0,cat:"flags",diff:"schwer",hint:"Blau-Rot-Grün mit Halbmond und Stern."},
+{q:"Welches Land hat diese Flagge?",flag:"🇰🇿",o:["Usbekistan","Turkmenistan","Mongolei","Kasachstan"],a:3,cat:"flags",diff:"schwer",hint:"Hellblau mit gelbem Adler und Ornamentstreifen links."},
+{q:"Welches Land hat diese Flagge?",flag:"🇲🇳",o:["China","Kasachstan","Mongolei","Kirgisistan"],a:2,cat:"flags",diff:"schwer",hint:"Rot-Blau-Rot mit Soyombo-Symbol."},
+{q:"Welches Land hat diese Flagge?",flag:"🇹🇭",o:["Kambodscha","Laos","Thailand","Myanmar"],a:2,cat:"flags",diff:"mittel",hint:"Rot-Weiß-Blau-Weiß-Rot – Blau in der Mitte."},
+{q:"Welches Land hat diese Flagge?",flag:"🇻🇳",o:["Vietnam","China","Laos","Kambodscha"],a:0,cat:"flags",diff:"mittel",hint:"Roter Grund mit gelbem Stern."},
+{q:"Welches Land hat diese Flagge?",flag:"🇰🇭",o:["Thailand","Laos","Vietnam","Kambodscha"],a:3,cat:"flags",diff:"mittel",hint:"Blau-Rot-Blau mit Angkor Wat-Tempel."},
+{q:"Welches Land hat diese Flagge?",flag:"🇲🇲",o:["Laos","Thailand","Kambodscha","Myanmar"],a:3,cat:"flags",diff:"mittel",hint:"Gelb-Grün-Rot mit weißem Stern."},
+{q:"Welches Land hat diese Flagge?",flag:"🇵🇭",o:["Malaysia","Indonesien","Philippinen","Taiwan"],a:2,cat:"flags",diff:"mittel",hint:"Blau-Rot mit weißem Dreieck und Sonne."},
+{q:"Welches Land hat diese Flagge?",flag:"🇮🇩",o:["Malaysia","Philippinen","Singapur","Indonesien"],a:3,cat:"flags",diff:"mittel",hint:"Rot oben, Weiß unten – umgekehrt wie Polen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇲🇾",o:["Singapur","Malaysia","Brunei","Philippinen"],a:1,cat:"flags",diff:"mittel",hint:"Rot-Weiß-Streifen mit blauem Feld, Halbmond und Stern."},
+{q:"Welches Land hat diese Flagge?",flag:"🇸🇬",o:["Malaysia","Indonesien","Singapur","Brunei"],a:2,cat:"flags",diff:"mittel",hint:"Rot-Weiß mit Halbmond und fünf Sternen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇰🇪",o:["Tansania","Uganda","Kenia","Äthiopien"],a:2,cat:"flags",diff:"mittel",hint:"Schwarz-Rot-Grün mit Massai-Schild."},
+{q:"Welches Land hat diese Flagge?",flag:"🇪🇹",o:["Somalia","Kenia","Sudan","Äthiopien"],a:3,cat:"flags",diff:"mittel",hint:"Grün-Gelb-Rot mit blauem Kreis und Stern."},
+{q:"Welches Land hat diese Flagge?",flag:"🇹🇿",o:["Mosambik","Kenia","Tansania","Madagaskar"],a:2,cat:"flags",diff:"mittel",hint:"Grün-Gelb-Schwarz-Blau diagonal."},
+{q:"Welches Land hat diese Flagge?",flag:"🇬🇭",o:["Senegal","Elfenbeinküste","Nigeria","Ghana"],a:3,cat:"flags",diff:"mittel",hint:"Rot-Gold-Grün mit schwarzem Stern."},
+{q:"Welches Land hat diese Flagge?",flag:"🇩🇴",o:["Haiti","Kuba","Dominikanische Republik","Puerto Rico"],a:2,cat:"flags",diff:"mittel",hint:"Blau-Rot-Blau-Rot mit weißem Kreuz und Wappen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇭🇹",o:["Kuba","Haiti","Jamaika","Bahamas"],a:1,cat:"flags",diff:"mittel",hint:"Blau-Rot mit Wappen in der Mitte."},
+{q:"Welches Land hat diese Flagge?",flag:"🇺🇾",o:["Argentinien","Uruguay","Paraguay","Chile"],a:1,cat:"flags",diff:"mittel",hint:"Weiß-Blau-Streifen mit Sonne."},
+{q:"Welches Land hat diese Flagge?",flag:"🇧🇴",o:["Peru","Bolivien","Ecuador","Paraguay"],a:1,cat:"flags",diff:"mittel",hint:"Rot-Gelb-Grün horizontal."},
+{q:"Welches Land hat diese Flagge?",flag:"🇪🇨",o:["Peru","Kolumbien","Ecuador","Bolivien"],a:2,cat:"flags",diff:"mittel",hint:"Gelb-Blau-Rot mit Wappen in der Mitte."},
+{q:"Welches Land hat diese Flagge?",flag:"🇲🇩",o:["Moldau","Rumänien","Russland","Ukraine"],a:0,cat:"flags",diff:"schwer",hint:"Blau-Gelb-Rot mit Adlerwappen in der Mitte."},
+{q:"Welches Land hat diese Flagge?",flag:"🇸🇮",o:["Kroatien","Slowenien","Österreich","Slowakei"],a:1,cat:"flags",diff:"schwer",hint:"Weiß-Blau-Rot mit Bergwappen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇲🇪",o:["Albanien","Montenegro","Serbien","Kosovo"],a:1,cat:"flags",diff:"schwer",hint:"Goldener Rand, roter Grund, Adlerwappen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇧🇦",o:["Serbien","Kosovo","Montenegro","Bosnien-Herzegowina"],a:3,cat:"flags",diff:"schwer",hint:"Blau mit gelbem Dreieck und Sternen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇱🇺",o:["Belgien","Luxemburg","Niederlande","Andorra"],a:1,cat:"flags",diff:"schwer",hint:"Rot-Weiß-Hellblau – wie Niederlande, aber heller."},
+{q:"Welches Land hat diese Flagge?",flag:"🇦🇩",o:["Monaco","San Marino","Andorra","Liechtenstein"],a:2,cat:"flags",diff:"schwer",hint:"Blau-Gelb-Rot mit Wappen in der Mitte."},
+{q:"Welches Land hat diese Flagge?",flag:"🇱🇮",o:["Luxemburg","Liechtenstein","Andorra","Monaco"],a:1,cat:"flags",diff:"schwer",hint:"Blau-Rot mit goldener Krone oben links."},
+{q:"Welches Land hat diese Flagge?",flag:"🇸🇲",o:["Vatikanstadt","Monaco","San Marino","Andorra"],a:2,cat:"flags",diff:"schwer",hint:"Hellblau-Weiß mit Wappen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇻🇦",o:["San Marino","Monaco","Andorra","Vatikanstadt"],a:3,cat:"flags",diff:"schwer",hint:"Gelb-Weiß vertikal mit päpstlichem Wappen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇸🇾",o:["Libanon","Jordanien","Syrien","Irak"],a:2,cat:"flags",diff:"mittel",hint:"Rot-Weiß-Schwarz mit zwei grünen Sternen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇮🇶",o:["Syrien","Irak","Iran","Jordanien"],a:1,cat:"flags",diff:"mittel",hint:"Rot-Weiß-Schwarz mit arabischer Inschrift."},
+{q:"Welches Land hat diese Flagge?",flag:"🇮🇷",o:["Irak","Afghanistan","Iran","Pakistan"],a:2,cat:"flags",diff:"mittel",hint:"Grün-Weiß-Rot mit Emblem und Schrift."},
+{q:"Welches Land hat diese Flagge?",flag:"🇦🇪",o:["Katar","Bahrain","Oman","Vereinigte Arabische Emirate"],a:3,cat:"flags",diff:"mittel",hint:"Grün-Weiß-Schwarz mit rotem Streifen links."},
+{q:"Welches Land hat diese Flagge?",flag:"🇶🇦",o:["Bahrain","Katar","Kuwait","Oman"],a:1,cat:"flags",diff:"mittel",hint:"Kastanienrot und Weiß mit Zickzack-Linie."},
+{q:"Welches Land hat diese Flagge?",flag:"🇯🇴",o:["Libyen","Syrien","Jordanien","Palästina"],a:2,cat:"flags",diff:"schwer",hint:"Schwarz-Weiß-Grün mit rotem Dreieck und Stern."},
+{q:"Welches Land hat diese Flagge?",flag:"🇱🇧",o:["Syrien","Libanon","Tunesien","Marokko"],a:1,cat:"flags",diff:"schwer",hint:"Rot-Weiß-Rot mit grüner Zeder."},
+{q:"Welches Land hat diese Flagge?",flag:"🇰🇼",o:["Irak","Kuwait","Bahrain","Saudi-Arabien"],a:1,cat:"flags",diff:"schwer",hint:"Grün-Weiß-Rot horizontal mit schwarzem Trapez links."},
+{q:"Welches Land hat diese Flagge?",flag:"🇴🇲",o:["Katar","Bahrain","Jemen","Oman"],a:3,cat:"flags",diff:"schwer",hint:"Rot-Weiß-Grün mit Khanjar-Dolch."},
+{q:"Welches Land hat diese Flagge?",flag:"🇸🇳",o:["Mali","Gambia","Senegal","Guinea"],a:2,cat:"flags",diff:"schwer",hint:"Grün-Gelb-Rot mit grünem Stern in der Mitte."},
+{q:"Welches Land hat diese Flagge?",flag:"🇨🇲",o:["Nigeria","Gabun","Kamerun","Kongo"],a:2,cat:"flags",diff:"schwer",hint:"Grün-Rot-Gelb mit gelbem Stern."},
+{q:"Welches Land hat diese Flagge?",flag:"🇺🇿",o:["Kasachstan","Usbekistan","Kirgisistan","Tadschikistan"],a:1,cat:"flags",diff:"schwer",hint:"Blau-Weiß-Grün mit roter Doppellinie und Halbmond."},
+{q:"Welches Land hat diese Flagge?",flag:"🇹🇯",o:["Usbekistan","Afghanistan","Kirgisistan","Tadschikistan"],a:3,cat:"flags",diff:"schwer",hint:"Rot-Weiß-Grün mit goldener Krone."},
+{q:"Welches Land hat diese Flagge?",flag:"🇹🇲",o:["Kasachstan","Turkmenistan","Usbekistan","Iran"],a:1,cat:"flags",diff:"schwer",hint:"Grün mit rotem Streifen und weißem Halbmond."},
+{q:"Welches Land hat diese Flagge?",flag:"🇧🇹",o:["Nepal","Bhutan","Bangladesch","Myanmar"],a:1,cat:"flags",diff:"schwer",hint:"Orange-Weiß diagonal mit Drachen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇳🇵",o:["Bhutan","Nepal","Tibet","Sri Lanka"],a:1,cat:"flags",diff:"mittel",hint:"Einzige nicht-rechteckige Nationalflagge der Welt."},
+{q:"Welches Land hat diese Flagge?",flag:"🇱🇰",o:["Malediven","Indien","Bangladesch","Sri Lanka"],a:3,cat:"flags",diff:"mittel",hint:"Roter Löwe mit Schwert auf rotem Grund."},
+{q:"Welches Land hat diese Flagge?",flag:"🇦🇫",o:["Pakistan","Afghanistan","Iran","Tadschikistan"],a:1,cat:"flags",diff:"mittel",hint:"Schwarz-Rot-Grün mit Wappen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇲🇾",o:["Singapur","Malaysia","Brunei","Philippinen"],a:1,cat:"flags",diff:"mittel",hint:"14 Streifen und Stern mit Halbmond."},
+{q:"Welches Land hat diese Flagge?",flag:"🇺🇸",o:["Liberia","Malaysia","USA","Philippinen"],a:2,cat:"flags",diff:"leicht",hint:"50 Sterne für 50 Bundesstaaten."},
+{q:"Welches Land hat diese Flagge?",flag:"🇳🇿",o:["Australien","Cookinseln","Samoa","Neuseeland"],a:3,cat:"flags",diff:"schwer",hint:"Vier rote Sterne (Südliches Kreuz) ohne weiße Kontur."},
+{q:"Welches Land hat diese Flagge?",flag:"🇫🇯",o:["Tonga","Samoa","Australien","Fidschi"],a:3,cat:"flags",diff:"schwer",hint:"Hellblau mit Union Jack und Wappen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇵🇬",o:["Fidschi","Vanuatu","Australien","Papua-Neuguinea"],a:3,cat:"flags",diff:"schwer",hint:"Schwarz-Rot diagonal mit Vogel-Paradies und Sternen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇸🇩",o:["Sudan","Ägypten","Äthiopien","Tschad"],a:0,cat:"flags",diff:"schwer",hint:"Rot-Weiß-Schwarz mit grünem Dreieck links."},
+{q:"Welches Land hat diese Flagge?",flag:"🇰🇬",o:["Kasachstan","Usbekistan","Kirgisistan","Tadschikistan"],a:2,cat:"flags",diff:"schwer",hint:"Rote Flagge mit gelbem Sonnensymbol."},
+{q:"Welches Land hat diese Flagge?",flag:"🇨🇩",o:["Kongo","DR Kongo","Angola","Gabun"],a:1,cat:"flags",diff:"schwer",hint:"Blau mit gelbem Diagonalstreifen und rotem Rand."},
+{q:"Welches Land hat diese Flagge?",flag:"🇦🇴",o:["Sambia","Angola","Namibia","Kongo"],a:1,cat:"flags",diff:"schwer",hint:"Rot-Schwarz mit Machete und Zahnrad."},
+{q:"Welches Land hat diese Flagge?",flag:"🇿🇼",o:["Sambia","Botswana","Simbabwe","Namibia"],a:2,cat:"flags",diff:"schwer",hint:"Grün-Gelb-Rot-Schwarz-Weiß mit Vogel."},
+{q:"Welches Land hat diese Flagge?",flag:"🇧🇫",o:["Ghana","Togo","Burkina Faso","Elfenbeinküste"],a:2,cat:"flags",diff:"schwer",hint:"Rot-Grün horizontal mit gelbem Stern."},
+{q:"Welches Land hat diese Flagge?",flag:"🇨🇮",o:["Ghana","Elfenbeinküste","Liberia","Sierra Leone"],a:1,cat:"flags",diff:"schwer",hint:"Orange-Weiß-Grün vertikal – umgekehrt wie Irland."},
+{q:"Welches Land hat diese Flagge?",flag:"🇬🇹",o:["Honduras","Belize","Guatemala","El Salvador"],a:2,cat:"flags",diff:"schwer",hint:"Blau-Weiß-Blau vertikal mit Wappen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇭🇳",o:["El Salvador","Nicaragua","Honduras","Guatemala"],a:2,cat:"flags",diff:"schwer",hint:"Blau-Weiß-Blau mit fünf Sternen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇨🇷",o:["Nicaragua","Panama","Costa Rica","Honduras"],a:2,cat:"flags",diff:"schwer",hint:"Blau-Weiß-Rot-Weiß-Blau horizontal."},
+{q:"Welches Land hat diese Flagge?",flag:"🇵🇦",o:["Costa Rica","Kolumbien","Panama","Ecuador"],a:2,cat:"flags",diff:"schwer",hint:"Vier Quadranten: Weiß-Rot und Weiß-Blau mit Sternen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇧🇸",o:["Bahamas","Turks und Caicos","Kuba","Jamaika"],a:0,cat:"flags",diff:"schwer",hint:"Blau-Gold-Blau mit schwarzem Dreieck links."},
+{q:"Welches Land hat diese Flagge?",flag:"🇧🇧",o:["Jamaika","Bahamas","Barbados","Trinidad"],a:2,cat:"flags",diff:"schwer",hint:"Blau-Gold-Blau mit Dreizack."},
+{q:"Welches Land hat diese Flagge?",flag:"🇬🇾",o:["Surinam","Guyana","Venezuela","Trinidad"],a:1,cat:"flags",diff:"schwer",hint:"Grün mit goldenem Pfeil und weißer Kontur, roter Spitze."},
+{q:"Welches Land hat diese Flagge?",flag:"🇸🇷",o:["Guyana","Surinam","Französisch-Guayana","Trinidad"],a:1,cat:"flags",diff:"schwer",hint:"Grün-Weiß-Rot-Weiß-Grün mit goldenem Stern."},
+{q:"Welches Land hat diese Flagge?",flag:"🇨🇾",o:["Malta","Zypern","Griechenland","Türkei"],a:1,cat:"flags",diff:"mittel",hint:"Weißer Grund mit Kartenumriss der Insel."},
+{q:"Welches Land hat diese Flagge?",flag:"🇲🇹",o:["Zypern","Sizilien","Malta","Sardinien"],a:2,cat:"flags",diff:"mittel",hint:"Weiß-Rot vertikal mit Georg-Kreuz."},
+{q:"Welches Land hat diese Flagge?",flag:"🇲🇨",o:["San Marino","Vatikanstadt","Liechtenstein","Monaco"],a:3,cat:"flags",diff:"schwer",hint:"Rot oben, Weiß unten – wie Indonesien aber kleiner."},
+{q:"Welches Land hat diese Flagge?",flag:"🇷🇼",o:["Burundi","Ruanda","Uganda","Kongo"],a:1,cat:"flags",diff:"schwer",hint:"Blau-Gelb-Grün mit Sonnensymbol oben rechts."},
+{q:"Welches Land hat diese Flagge?",flag:"🇺🇬",o:["Ruanda","Uganda","Kenia","Burundi"],a:1,cat:"flags",diff:"schwer",hint:"Schwarz-Gelb-Rot mit grauem Vogel."},
+{q:"Welches Land hat diese Flagge?",flag:"🇲🇿",o:["Tansania","Mosambik","Malawi","Simbabwe"],a:1,cat:"flags",diff:"schwer",hint:"Grün-Weiß-Schwarz mit rotem Dreieck und AK-47."},
+{q:"Welches Land hat diese Flagge?",flag:"🇿🇲",o:["Simbabwe","Malawi","Angola","Sambia"],a:3,cat:"flags",diff:"schwer",hint:"Grün mit rotem Streifen und orangem Adler rechts unten."},
+{q:"Welches Land hat diese Flagge?",flag:"🇧🇼",o:["Namibia","Botswana","Lesotho","Südafrika"],a:1,cat:"flags",diff:"schwer",hint:"Hellblau mit schwarzem Streifen und weißer Kontur."},
+{q:"Welches Land hat diese Flagge?",flag:"🇳🇦",o:["Botswana","Angola","Namibia","Sambia"],a:2,cat:"flags",diff:"schwer",hint:"Blau-Rot-Grün diagonal mit Sonne."},
+{q:"Welches Land hat diese Flagge?",flag:"🇳🇪",o:["Mali","Niger","Tschad","Nigeria"],a:1,cat:"flags",diff:"schwer",hint:"Orange-Weiß-Grün mit orangem Kreis."},
+{q:"Welches Land hat diese Flagge?",flag:"🇲🇱",o:["Niger","Mauretanien","Mali","Burkina Faso"],a:2,cat:"flags",diff:"schwer",hint:"Grün-Gelb-Rot vertikal."},
+{q:"Welches Land hat diese Flagge?",flag:"🇸🇴",o:["Kenia","Äthiopien","Somalia","Dschibuti"],a:2,cat:"flags",diff:"schwer",hint:"Hellblau mit weißem Stern."},
+{q:"Welches Land hat diese Flagge?",flag:"🇩🇿",o:["Marokko","Tunesien","Libyen","Algerien"],a:3,cat:"flags",diff:"mittel",hint:"Grün-Weiß mit rotem Halbmond und Stern."},
+{q:"Welches Land hat diese Flagge?",flag:"🇹🇳",o:["Tunesien","Algerien","Libyen","Marokko"],a:0,cat:"flags",diff:"schwer",hint:"Rot mit weißem Kreis und Halbmond."},
+{q:"Welches Land hat diese Flagge?",flag:"🇲🇬",o:["Mosambik","Mauritius","Komoren","Madagaskar"],a:3,cat:"flags",diff:"mittel",hint:"Weiß-Rot-Grün, weißer Streifen links."},
+{q:"Welches Land hat diese Flagge?",flag:"🇬🇦",o:["Kamerun","Gabun","Kongo","Äquatorialguinea"],a:1,cat:"flags",diff:"schwer",hint:"Grün-Gelb-Blau horizontal."},
+{q:"Welches Land hat diese Flagge?",flag:"🇸🇱",o:["Guinea","Liberia","Sierra Leone","Gambia"],a:2,cat:"flags",diff:"schwer",hint:"Grün-Weiß-Blau horizontal."},
+{q:"Welches Land hat diese Flagge?",flag:"🇬🇳",o:["Senegal","Guinea-Bissau","Guinea","Sierra Leone"],a:2,cat:"flags",diff:"schwer",hint:"Rot-Gelb-Grün vertikal (umgekehrt Mali)."},
+{q:"Welches Land hat diese Flagge?",flag:"🇰🇵",o:["China","Nordkorea","Vietnam","Laos"],a:1,cat:"flags",diff:"mittel",hint:"Blau-Rot-Blau mit weißem Stern auf rotem Kreis."},
+{q:"Welches Land hat diese Flagge?",flag:"🇹🇼",o:["Japan","Hongkong","Taiwan","Singapur"],a:2,cat:"flags",diff:"mittel",hint:"Rot mit blauem Feld und weißer Sonne oben links."},
+{q:"Welches Land hat diese Flagge?",flag:"🇲🇻",o:["Malediven","Sri Lanka","Komoren","Seychellen"],a:0,cat:"flags",diff:"schwer",hint:"Grünes Feld mit weißem Halbmond auf rotem Grund."},
+{q:"Welches Land hat diese Flagge?",flag:"🇵🇾",o:["Bolivien","Uruguay","Argentinien","Paraguay"],a:3,cat:"flags",diff:"schwer",hint:"Rot-Weiß-Blau mit Wappen auf beiden Seiten unterschiedlich."},
+{q:"Welches Land hat diese Flagge?",flag:"🇧🇳",o:["Malaysia","Brunei","Singapur","Philippinen"],a:1,cat:"flags",diff:"schwer",hint:"Gelb mit diagonalen Streifen und Wappen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇹🇱",o:["Indonesien","Philippinen","Osttimor","Papua-Neuguinea"],a:2,cat:"flags",diff:"schwer",hint:"Rot-Schwarz-Gelb mit weißem Stern."},
+{q:"Welches Land hat diese Flagge?",flag:"🇾🇪",o:["Oman","Jemen","Katar","Saudi-Arabien"],a:1,cat:"flags",diff:"mittel",hint:"Rot-Weiß-Schwarz ohne weitere Symbole."},
+{q:"Welches Land hat diese Flagge?",flag:"🇧🇭",o:["Kuwait","Katar","Bahrain","UAE"],a:2,cat:"flags",diff:"schwer",hint:"Rot und Weiß mit Zickzack-Linie, kleiner als Katar."},
+{q:"Welches Land hat diese Flagge?",flag:"🇲🇺",o:["Réunion","Komoren","Mauritius","Seychellen"],a:2,cat:"flags",diff:"schwer",hint:"Vier horizontale Streifen: Rot-Blau-Gelb-Grün."},
+{q:"Welches Land hat diese Flagge?",flag:"🇸🇨",o:["Mauritius","Komoren","Malediven","Seychellen"],a:3,cat:"flags",diff:"schwer",hint:"Fünf Strahlen in Blau-Gelb-Rot-Weiß-Grün."},
+{q:"Welches Land hat diese Flagge?",flag:"🇨🇻",o:["Kap Verde","Sao Tomé","Komoren","Mauritius"],a:0,cat:"flags",diff:"schwer",hint:"Blau mit weißem und rotem Streifen und zehn Sternen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇸🇹",o:["Kap Verde","Sao Tomé und Príncipe","Komoren","Guinea"],a:1,cat:"flags",diff:"schwer",hint:"Grün-Gelb-Grün mit rotem Dreieck und zwei Sternen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇰🇲",o:["Mauritius","Seychellen","Komoren","Malediven"],a:2,cat:"flags",diff:"schwer",hint:"Vier Streifen (Gelb-Weiß-Rot-Blau) mit Halbmond."},
+{q:"Welches Land hat diese Flagge?",flag:"🇸🇿",o:["Lesotho","Swasiland","Malawi","Botswana"],a:1,cat:"flags",diff:"schwer",hint:"Blau-Rot-Gelb mit Schild und Speer."},
+{q:"Welches Land hat diese Flagge?",flag:"🇱🇸",o:["Swasiland","Lesotho","Dschibuti","Eritrea"],a:1,cat:"flags",diff:"schwer",hint:"Blau-Weiß-Grün mit Basotho-Hut."},
+{q:"Welches Land hat diese Flagge?",flag:"🇩🇯",o:["Somalia","Eritrea","Dschibuti","Äthiopien"],a:2,cat:"flags",diff:"schwer",hint:"Hellblau-Grün mit weißem Dreieck und rotem Stern."},
+{q:"Welches Land hat diese Flagge?",flag:"🇪🇷",o:["Sudan","Äthiopien","Eritrea","Dschibuti"],a:2,cat:"flags",diff:"schwer",hint:"Grün-Blau-Rot mit Olivenzweig."},
+{q:"Welches Land hat diese Flagge?",flag:"🇨🇫",o:["Tschad","Zentralafrikanische Republik","Kongo","Sudan"],a:1,cat:"flags",diff:"schwer",hint:"Blau-Weiß-Grün-Gelb-Rot vertikal mit gelbem Stern."},
+{q:"Welches Land hat diese Flagge?",flag:"🇹🇩",o:["Niger","Tschad","Sudan","Mali"],a:1,cat:"flags",diff:"schwer",hint:"Blau-Gelb-Rot vertikal – ähnlich wie Rumänien."},
+{q:"Welches Land hat diese Flagge?",flag:"🇧🇮",o:["Ruanda","Burundi","Uganda","Tansania"],a:1,cat:"flags",diff:"schwer",hint:"Rot-Weiß-Grün mit Diagonalen und Sternen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇬🇼",o:["Gambia","Guinea-Bissau","Senegal","Guinea"],a:1,cat:"flags",diff:"schwer",hint:"Rot-Gelb-Grün mit schwarzem Stern links."},
+{q:"Welches Land hat diese Flagge?",flag:"🇬🇲",o:["Senegal","Gambia","Kap Verde","Guinea-Bissau"],a:1,cat:"flags",diff:"schwer",hint:"Rot-Blau-Grün mit weißen Linien."},
+{q:"Welches Land hat diese Flagge?",flag:"🇲🇼",o:["Mosambik","Sambia","Malawi","Simbabwe"],a:2,cat:"flags",diff:"schwer",hint:"Schwarz-Rot-Grün mit Sonne."},
+{q:"Welches Land hat diese Flagge?",flag:"🇬🇶",o:["Gabun","Kamerun","Äquatorialguinea","Tschad"],a:2,cat:"flags",diff:"schwer",hint:"Grün-Weiß-Rot mit Baumwappen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇨🇬",o:["Kongo","DR Kongo","Angola","Kamerun"],a:0,cat:"flags",diff:"schwer",hint:"Grün-Gelb-Rot diagonal."},
+{q:"Welches Land hat diese Flagge?",flag:"🇱🇷",o:["Sierra Leone","Guinea","Liberia","Elfenbeinküste"],a:2,cat:"flags",diff:"schwer",hint:"Ähnlich wie USA aber nur ein Stern."},
+{q:"Welches Land hat diese Flagge?",flag:"🇹🇹",o:["Barbados","Jamaika","Bahamas","Trinidad und Tobago"],a:3,cat:"flags",diff:"schwer",hint:"Rot mit schwarzem Streifen und weißer Kontur diagonal."},
+{q:"Welches Land hat diese Flagge?",flag:"🇸🇻",o:["Guatemala","El Salvador","Honduras","Nicaragua"],a:1,cat:"flags",diff:"schwer",hint:"Blau-Weiß-Blau mit Wappen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇳🇮",o:["Honduras","Costa Rica","Nicaragua","Panama"],a:2,cat:"flags",diff:"schwer",hint:"Blau-Weiß-Blau mit Regenbogen-Wappen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇧🇿",o:["Belize","Honduras","Guatemala","Mexiko"],a:0,cat:"flags",diff:"schwer",hint:"Blau mit rotem Streifen und Wappen in der Mitte."},
+{q:"Welches Land hat diese Flagge?",flag:"🇽🇰",o:["Albanien","Nordmazedonien","Kosovo","Serbien"],a:2,cat:"flags",diff:"schwer",hint:"Blau mit Kartenumriss und Sternen."},
+{q:"Welches Land hat diese Flagge?",flag:"🇲🇰",o:["Albanien","Serbien","Nordmazedonien","Kosovo"],a:2,cat:"flags",diff:"schwer",hint:"Rote Flagge mit gelber Sonne."},
+
+// ── MATHEMATIK ────────────────────────────────────────────────────────────
+{q:"Was ist 15 × 8?",o:["100","120","125","135"],a:1,cat:"math",diff:"leicht",hint:"15 × 8 = 15 × 2 × 4 = 30 × 4"},
+{q:"Was ist √144?",o:["16","10","12","14"],a:2,cat:"math",diff:"leicht",hint:"12 × 12 = 144"},
+{q:"Was ist 25% von 200?",o:["40","50","25","75"],a:1,cat:"math",diff:"leicht",hint:"25% = 1/4"},
+{q:"Was ist 7³?",o:["343","196","512","216"],a:0,cat:"math",diff:"leicht",hint:"7 × 7 × 7 = 49 × 7"},
+{q:"Wie viele Seiten hat ein Hexagon?",o:["5","6","7","8"],a:1,cat:"math",diff:"leicht",hint:"Hexa = griechisch für sechs"},
+{q:"Was ist 2¹⁰?",o:["512","1024","2048","256"],a:1,cat:"math",diff:"leicht",hint:"2⁵ = 32, also 2¹⁰ = 32²"},
+{q:"Was ist 3/4 als Dezimalzahl?",o:["0,6","0,75","0,8","0,7"],a:1,cat:"math",diff:"leicht",hint:"3 ÷ 4"},
+{q:"Was ist die Summe der Innenwinkel eines Dreiecks?",o:["180°","270°","360°","90°"],a:0,cat:"math",diff:"leicht",hint:"Grundregel der Geometrie"},
+{q:"Was ist 17²?",o:["289","271","324","256"],a:0,cat:"math",diff:"leicht",hint:"(20-3)² = 400 - 120 + 9"},
+{q:"Was ist 40% von 250?",o:["90","100","110","120"],a:1,cat:"math",diff:"leicht",hint:"40% = 2/5"},
+{q:"Wie viele Grad hat ein rechter Winkel?",o:["45°","60°","90°","180°"],a:2,cat:"math",diff:"leicht",hint:"Grundlage der euklidischen Geometrie"},
+{q:"Was ist 13 × 13?",o:["156","169","182","144"],a:1,cat:"math",diff:"leicht",hint:"(10+3)² = 100 + 60 + 9"},
+{q:"Was ist log₁₀(1000)?",o:["2","3","4","5"],a:1,cat:"math",diff:"mittel",hint:"10³ = 1000"},
+{q:"Was ist die Ableitung von x³?",o:["x²","2x","3x²","3x"],a:2,cat:"math",diff:"mittel",hint:"Potenzregel: nxⁿ⁻¹"},
+{q:"Was ist sin(90°)?",o:["0","0,5","1","√2/2"],a:2,cat:"math",diff:"mittel",hint:"Am höchsten Punkt der Sinuskurve"},
+{q:"Was ist cos(0°)?",o:["0","1","0,5","-1"],a:1,cat:"math",diff:"mittel",hint:"Am Startpunkt der Kosinuskurve"},
+{q:"Was ist tan(45°)?",o:["0","√2","1","2"],a:2,cat:"math",diff:"mittel",hint:"sin(45°)/cos(45°)"},
+{q:"Was ist ∫x dx?",o:["x","x²","x²/2 + C","2x"],a:2,cat:"math",diff:"mittel",hint:"Umkehrung der Ableitung"},
+{q:"Was ist die Ableitung von sin(x)?",o:["-sin(x)","-cos(x)","cos(x)","tan(x)"],a:2,cat:"math",diff:"mittel",hint:"Klassische Ableitungsregel"},
+{q:"Was ist die Ableitung von eˣ?",o:["eˣ","xe^(x-1)","eˣ·x","ln(x)"],a:0,cat:"math",diff:"mittel",hint:"eˣ ist einzigartig – Ableitung ist sich selbst"},
+{q:"Was ist 0! (Null Fakultät)?",o:["0","1","Undefiniert","∞"],a:1,cat:"math",diff:"mittel",hint:"Definition: leeres Produkt = 1"},
+{q:"Wie viele Primzahlen gibt es zwischen 1 und 20?",o:["6","7","8","9"],a:2,cat:"math",diff:"mittel",hint:"2,3,5,7,11,13,17,19"},
+{q:"Was ist die Summe aller Winkel in einem Fünfeck?",o:["360°","450°","540°","630°"],a:2,cat:"math",diff:"mittel",hint:"Formel: (n-2) × 180°"},
+{q:"Was ist der natürliche Logarithmus von e?",o:["0","1","e","2"],a:1,cat:"math",diff:"mittel",hint:"ln(e) per Definition"},
+{q:"Was beschreibt die Eulersche Identität?",o:["e^iπ = 1","e^iπ + 1 = 0","e^iπ - 1 = 0","e^π = i"],a:1,cat:"math",diff:"schwer",hint:"Verbindet e, i, π, 1 und 0"},
+{q:"Was ist der Satz des Pythagoras?",o:["a+b=c","a²+b²=c²","a²-b²=c²","2a+2b=c"],a:1,cat:"math",diff:"leicht",hint:"Für rechtwinklige Dreiecke"},
+{q:"Was ist das goldene Verhältnis φ?",o:["1,618","1,414","2,718","3,141"],a:0,cat:"math",diff:"mittel",hint:"(1+√5)/2"},
+{q:"Was ist eine harmonische Reihe?",o:["Σ 1/n²","Σ 1/n","Σ n²","Σ (-1)ⁿ/n"],a:1,cat:"math",diff:"schwer",hint:"Sie divergiert!"},
+{q:"Was ist der Binomialkoeffizient 'n über k' für n=5, k=2?",o:["10","20","5","15"],a:0,cat:"math",diff:"schwer",hint:"5!/(2!·3!) = 120/12"},
+{q:"Was ist die Determinante der Matrix [[2,1],[3,4]]?",o:["5","8","11","14"],a:0,cat:"math",diff:"schwer",hint:"a·d - b·c = 2·4 - 1·3"},
+{q:"Was ist die Euler'sche Zahl e gerundet?",o:["2,718","3,141","1,618","2,302"],a:0,cat:"math",diff:"mittel",hint:"Basis des natürlichen Logarithmus"},
+{q:"Was ist die Summe der ersten 100 natürlichen Zahlen?",o:["5000","5050","5100","4950"],a:1,cat:"math",diff:"mittel",hint:"Gauß: n(n+1)/2"},
+{q:"Was ist eine irrationale Zahl?",o:["Zahl ohne Dezimalstellen","Zahl die nicht als Bruch darstellbar ist","Negative Zahl","Zahl größer als 1"],a:1,cat:"math",diff:"mittel",hint:"π und √2 sind bekannte Beispiele"},
+{q:"Was ist die Formel für den Flächeninhalt eines Kreises?",o:["2πr","πr²","πd","2πr²"],a:1,cat:"math",diff:"leicht",hint:"r ist der Radius"},
+{q:"Was ist die Umfangsformel eines Kreises?",o:["πr²","2πr","πd²","r/2π"],a:1,cat:"math",diff:"leicht",hint:"d = 2r"},
+{q:"Was ist der Mittelwert von 3, 7, 12, 8?",o:["7","7,5","8","6,5"],a:1,cat:"math",diff:"leicht",hint:"Summe / Anzahl"},
+{q:"Was ist die Lösung von x² = 16?",o:["x=4","x=-4","x=±4","x=8"],a:2,cat:"math",diff:"leicht",hint:"Quadratwurzeln können positiv und negativ sein"},
+{q:"Was ist 9 mod 4?",o:["1","2","3","4"],a:0,cat:"math",diff:"mittel",hint:"9 = 2×4 + Rest"},
+{q:"Was ist eine Primzahl?",o:["Durch 2 teilbar","Nur durch 1 und sich selbst teilbar","Quadratzahl","Gerade Zahl"],a:1,cat:"math",diff:"leicht",hint:"2 ist die einzige gerade Primzahl"},
+{q:"Was ist die Potenz 10⁻³?",o:["0,0001","0,001","0,01","0,1"],a:1,cat:"math",diff:"mittel",hint:"Negativer Exponent = Kehrwert"},
+{q:"Wie viele Achsen der Symmetrie hat ein gleichseitiges Dreieck?",o:["1","2","3","4"],a:2,cat:"math",diff:"mittel",hint:"Eine für jede Ecke"},
+{q:"Was ergibt sin²(x) + cos²(x)?",o:["0","2","x","1"],a:3,cat:"math",diff:"mittel",hint:"Pythagoreischer Identitätssatz"},
+{q:"Was ist der Kehrwert von 2/3?",o:["3/2","2/3","1/3","4/6"],a:0,cat:"math",diff:"leicht",hint:"Zähler und Nenner tauschen"},
+{q:"Was bedeutet 'kongruent' in der Geometrie?",o:["Ähnlich","Deckungsgleich","Symmetrisch","Parallel"],a:1,cat:"math",diff:"mittel",hint:"Gleiche Form UND gleiche Größe"},
+{q:"Wie lautet die Formel für die Steigung einer Geraden?",o:["y = ax","m = Δy/Δx","f(x) = mx","y = b"],a:1,cat:"math",diff:"mittel",hint:"Änderung in y geteilt durch Änderung in x"},
+{q:"Was ist ∞ - ∞?",o:["0","∞","−∞","Unbestimmt"],a:3,cat:"math",diff:"schwer",hint:"Unbestimmter Ausdruck"},
+{q:"Was ist die Ableitung von ln(x)?",o:["1","x","1/x","ln(1)"],a:2,cat:"math",diff:"mittel",hint:"Umkehrfunktion von eˣ"},
+{q:"Was beschreibt der Mittelwertsatz der Analysis?",o:["Ableitung existiert immer","Es gibt mindestens einen Punkt wo f'(c) = Sekantensteigung","Integral ist gleich Fläche","Summe = n(n+1)/2"],a:1,cat:"math",diff:"schwer",hint:"Zusammenhang von Sekante und Tangente"},
+{q:"Was ist eine Menge in der Mathematik?",o:["Geordnete Liste","Ungeordnete Sammlung verschiedener Objekte","Sortierter Stapel","Funktion"],a:1,cat:"math",diff:"mittel",hint:"Grundbegriff der Mengenlehre"},
+
+// ── PHYSIK ────────────────────────────────────────────────────────────────
+{q:"Was ist die Einheit der Kraft?",o:["Pascal","Newton","Joule","Watt"],a:1,cat:"physics",diff:"leicht",hint:"Benannt nach Isaac Newton"},
+{q:"Was ist die Lichtgeschwindigkeit?",o:["300.000 km/s","150.000 km/s","600.000 km/s","30.000 km/s"],a:0,cat:"physics",diff:"leicht",hint:"c ≈ 3 × 10⁸ m/s"},
+{q:"Was ist die Einheit der Spannung?",o:["Ampere","Ohm","Volt","Watt"],a:2,cat:"physics",diff:"leicht",hint:"Benannt nach Alessandro Volta"},
+{q:"Was beschreibt F=ma?",o:["Energieerhaltung","Trägheitsprinzip","Zweites Newtonsches Gesetz","Gravitationsgesetz"],a:2,cat:"physics",diff:"leicht",hint:"Kraft = Masse × Beschleunigung"},
+{q:"Was ist die Formel für kinetische Energie?",o:["m·g·h","m·v","½·m·v²","F·d"],a:2,cat:"physics",diff:"leicht",hint:"Bewegungsenergie"},
+{q:"Was ist die Einheit des Drucks?",o:["Newton","Joule","Watt","Pascal"],a:3,cat:"physics",diff:"leicht",hint:"Benannt nach Blaise Pascal"},
+{q:"Was ist das Ohm'sche Gesetz?",o:["U=R/I","U=I·R","I=U·R","R=U·I"],a:1,cat:"physics",diff:"leicht",hint:"Spannung = Strom × Widerstand"},
+{q:"Was ist absolute Null in Celsius?",o:["0°C","-100°C","-273,15°C","-373°C"],a:2,cat:"physics",diff:"mittel",hint:"0 Kelvin = minimale thermische Energie"},
+{q:"Was ist die Einheit der Frequenz?",o:["Newton","Hertz","Pascal","Joule"],a:1,cat:"physics",diff:"leicht",hint:"Benannt nach Heinrich Hertz"},
+{q:"Was beschreibt E=mc²?",o:["Kinetische Energie","Äquivalenz von Masse und Energie","Gravitationspotenzial","Elektromagnetismus"],a:1,cat:"physics",diff:"leicht",hint:"Einstein, Spezielle Relativitätstheorie"},
+{q:"Was ist die Einheit der elektrischen Ladung?",o:["Volt","Ampere","Coulomb","Ohm"],a:2,cat:"physics",diff:"mittel",hint:"Benannt nach Charles de Coulomb"},
+{q:"Was beschreibt die Heisenberg'sche Unschärferelation?",o:["Ort und Impuls nicht gleichzeitig beliebig genau messbar","Energie bleibt erhalten","Licht ist Welle und Teilchen","Elektron umkreist Kern"],a:0,cat:"physics",diff:"schwer",hint:"Grundprinzip der Quantenmechanik"},
+{q:"Was ist der Doppler-Effekt?",o:["Lichtbrechung","Frequenzänderung durch Relativbewegung","Schallreflexion","Interferenz"],a:1,cat:"physics",diff:"mittel",hint:"Ambulanz nähert sich = höhere Tonlage"},
+{q:"Was ist Kernfusion?",o:["Spaltung schwerer Kerne","Verschmelzung leichter Kerne","Radioaktiver Zerfall","Elektronen verbinden sich"],a:1,cat:"physics",diff:"mittel",hint:"Energiequelle der Sonne"},
+{q:"Was ist ein Boson?",o:["Teilchen mit halbzahligem Spin","Teilchen mit ganzzahligem Spin","Antiteilchen","Quark"],a:1,cat:"physics",diff:"schwer",hint:"Im Gegensatz zu Fermionen"},
+{q:"Was ist das Hubble-Gesetz?",o:["Galaxien bewegen sich auf uns zu","Galaxien entfernen sich proportional zu ihrer Distanz","Universum ist statisch","Licht wird durch Gravitation abgelenkt"],a:1,cat:"physics",diff:"schwer",hint:"Grundlage der Expansionstheorie"},
+{q:"Was ist Schallgeschwindigkeit in Luft?",o:["100 m/s","343 m/s","1500 m/s","3000 m/s"],a:1,cat:"physics",diff:"mittel",hint:"Ca. 340 m/s bei 20°C"},
+{q:"Was ist elektromagnetische Induktion?",o:["Strom erzeugt Wärme","Änderndes Magnetfeld erzeugt Spannung","Ladung erzeugt Felder","Licht bricht im Prisma"],a:1,cat:"physics",diff:"mittel",hint:"Grundlage des Generators"},
+{q:"Was ist der Photoeffekt?",o:["Lichtemission durch erhitztes Metall","Auslösung von Elektronen durch Licht","Brechung von Licht","Magnetismus durch Licht"],a:1,cat:"physics",diff:"mittel",hint:"Einstein gewann dafür den Nobelpreis"},
+{q:"Was ist die Planck'sche Konstante?",o:["Masse des Elektrons","Ladung des Protons","Wirkungsquantum","Boltzmann-Konstante"],a:2,cat:"physics",diff:"schwer",hint:"h ≈ 6,626 × 10⁻³⁴ J·s"},
+{q:"Was ist potenzielle Energie?",o:["½mv²","m·v²","m·g·h","F·a"],a:2,cat:"physics",diff:"leicht",hint:"Lageenergie im Schwerefeld"},
+{q:"Was ist Radioaktivität?",o:["Abgabe von Licht","Spontaner Zerfall instabiler Atomkerne","Absorption von Wärme","Elektrischer Strom"],a:1,cat:"physics",diff:"leicht",hint:"Alpha, Beta und Gammastrahlung"},
+{q:"Was ist Brechungsindex?",o:["Winkel der Reflexion","Verhältnis der Lichtgeschwindigkeiten","Wellenlänge/Frequenz","Amplitude"],a:1,cat:"physics",diff:"mittel",hint:"n = c/v"},
+{q:"Was ist Quantenmechanik?",o:["Klassische Physik der Makroobjekte","Physik sehr kleiner Teilchen","Relativitätstheorie","Thermodynamik"],a:1,cat:"physics",diff:"mittel",hint:"Beschreibt Atome und Elementarteilchen"},
+{q:"Was ist Supraleitfähigkeit?",o:["Null Wärmeleitfähigkeit","Null elektrischer Widerstand","Maximaler Magnetismus","Null Reibung"],a:1,cat:"physics",diff:"schwer",hint:"Tritt bei sehr tiefen Temperaturen auf"},
+{q:"Was ist Resonanz?",o:["Energieverlust durch Reibung","Schwingung bei Eigenfrequenz","Wärmeleitung","Magnetismus"],a:1,cat:"physics",diff:"mittel",hint:"Erzeugt maximale Amplitude"},
+{q:"Was besagt der erste Hauptsatz der Thermodynamik?",o:["Wärme fließt von kalt nach warm","Energie kann weder erzeugt noch vernichtet werden","Entropie nimmt immer zu","Arbeit = Kraft × Weg"],a:1,cat:"physics",diff:"mittel",hint:"Energieerhaltungssatz"},
+{q:"Was ist ein Schwarzes Loch?",o:["Sehr heller Stern","Region extrem starker Gravitation","Leeres Vakuum","Dunkle Materie"],a:1,cat:"physics",diff:"leicht",hint:"Nicht mal Licht kann entkommen"},
+{q:"Was ist die Einheit der Leistung?",o:["Joule","Volt","Watt","Ampere"],a:2,cat:"physics",diff:"leicht",hint:"Benannt nach James Watt"},
+{q:"Was ist Infrarotlicht?",o:["Sichtbares Licht","Kurzwelliges Licht","Wärmestrahlung unterhalb des Rotbereichs","Radioaktive Strahlung"],a:2,cat:"physics",diff:"mittel",hint:"Thermal-Kameras machen es sichtbar"},
+{q:"Was ist ein Fermion?",o:["Teilchen mit ganzzahligem Spin","Kraftteilchen","Teilchen mit halbzahligem Spin","Virtuelles Teilchen"],a:2,cat:"physics",diff:"schwer",hint:"Elektronen, Protonen, Neutronen"},
+{q:"Was besagt das Hubble'sche Expansionsgesetz?",o:["v = H₀ × d","v = c/d","v = m × c²","v = F/m"],a:0,cat:"physics",diff:"schwer",hint:"Rückzugsgeschwindigkeit proportional zur Distanz"},
+{q:"Was ist Interferenz?",o:["Absorption von Wellen","Überlagerung von Wellen","Reflexion von Wellen","Brechung von Wellen"],a:1,cat:"physics",diff:"mittel",hint:"Konstruktiv (verstärkt) oder destruktiv (auslöscht)"},
+{q:"Was ist die Wellenlänge von sichtbarem Licht?",o:["400–700 nm","0,1–10 nm","1–100 μm","700–1000 nm"],a:0,cat:"physics",diff:"mittel",hint:"Blau ≈ 400nm, Rot ≈ 700nm"},
+
+// ── CHEMIE ────────────────────────────────────────────────────────────────
+{q:"Was ist das chemische Symbol für Gold?",o:["Go","Gd","Au","Ag"],a:2,cat:"chemistry",diff:"leicht",hint:"Aurum auf Lateinisch"},
+{q:"Was ist H₂O?",o:["Wasserstoffperoxid","Wasser","Salzsäure","Schwefelsäure"],a:1,cat:"chemistry",diff:"leicht",hint:"Zwei Wasserstoff, ein Sauerstoff"},
+{q:"Was ist pH 7?",o:["Sauer","Neutral","Basisch","Alkalisch"],a:1,cat:"chemistry",diff:"leicht",hint:"Reines Wasser"},
+{q:"Was ist das häufigste Element im Universum?",o:["Helium","Sauerstoff","Kohlenstoff","Wasserstoff"],a:3,cat:"chemistry",diff:"leicht",hint:"Einfachstes Element, Atomnummer 1"},
+{q:"Was ist die chemische Formel für Kochsalz?",o:["KCl","NaCl","MgCl₂","CaCl₂"],a:1,cat:"chemistry",diff:"leicht",hint:"Natrium + Chlorid"},
+{q:"Was ist das Symbol für Eisen?",o:["Ei","Ir","Fe","In"],a:2,cat:"chemistry",diff:"leicht",hint:"Ferrum auf Lateinisch"},
+{q:"Was ist die molare Masse von CO₂?",o:["28","44","56","32"],a:1,cat:"chemistry",diff:"mittel",hint:"12 + 16 + 16"},
+{q:"Was ist ein Katalysator?",o:["Stoff der sich verbraucht","Reaktion beschleunigt ohne verbraucht zu werden","Reaktion verlangsamt","Produkt einer Reaktion"],a:1,cat:"chemistry",diff:"mittel",hint:"Senkt die Aktivierungsenergie"},
+{q:"Was ist die Formel für Glukose?",o:["C₆H₁₂O₆","C₆H₆","C₁₂H₂₂O₁₁","CH₄"],a:0,cat:"chemistry",diff:"mittel",hint:"Traubenzucker"},
+{q:"Was ist eine exotherme Reaktion?",o:["Wärmeaufnahme","Wärmeabgabe","Lichtabsorption","Druckanstieg"],a:1,cat:"chemistry",diff:"mittel",hint:"Verbrennung ist ein Beispiel"},
+{q:"Was ist die Summenformel für Methan?",o:["CH₄","C₂H₆","C₃H₈","C₄H₁₀"],a:0,cat:"chemistry",diff:"leicht",hint:"Einfachster Kohlenwasserstoff"},
+{q:"Was ist Avogadros Konstante?",o:["6,022×10²³","6,022×10¹⁶","3,14×10²³","1,38×10²³"],a:0,cat:"chemistry",diff:"mittel",hint:"Teilchen pro Mol"},
+{q:"Was ist die Formel für Schwefelsäure?",o:["HCl","H₂SO₄","HNO₃","H₃PO₄"],a:1,cat:"chemistry",diff:"mittel",hint:"Stark ätzende Säure"},
+{q:"Was ist das Periodensystem?",o:["Tabelle aller Verbindungen","Tabelle aller chemischen Elemente","Liste aller Moleküle","Tabelle der Reaktionen"],a:1,cat:"chemistry",diff:"leicht",hint:"Von Mendelejew entwickelt"},
+{q:"Was ist Elektrolyse?",o:["Verbrennung","Chemische Reaktion durch elektrischen Strom","Lichtreaktion","Säure-Base-Reaktion"],a:1,cat:"chemistry",diff:"mittel",hint:"Zersetzung durch Strom"},
+{q:"Was ist Oxidation chemisch gesehen?",o:["Aufnahme von Elektronen","Abgabe von Elektronen","Aufnahme von Protonen","Abgabe von Neutronen"],a:1,cat:"chemistry",diff:"mittel",hint:"OIL RIG: Oxidation Is Loss"},
+{q:"Was ist eine Redox-Reaktion?",o:["Nur Oxidation","Nur Reduktion","Gleichzeitige Oxidation und Reduktion","Weder noch"],a:2,cat:"chemistry",diff:"mittel",hint:"Beide Prozesse laufen gleichzeitig ab"},
+{q:"Was ist Hydrolyse?",o:["Reaktion mit Feuer","Spaltung durch Wasser","Oxidation mit Luft","Reaktion mit Säuren"],a:1,cat:"chemistry",diff:"mittel",hint:"Hydro = Wasser"},
+{q:"Was ist die Formel für Ethanol?",o:["CH₃OH","C₂H₅OH","C₃H₇OH","C₂H₄"],a:1,cat:"chemistry",diff:"mittel",hint:"Trinkbarer Alkohol"},
+{q:"Was ist Titration?",o:["Messung von pH","Quantitative Analyse durch Maßlösung","Filtration","Destillation"],a:1,cat:"chemistry",diff:"mittel",hint:"Bis zum Äquivalenzpunkt zugeben"},
+{q:"Was ist ein Polymer?",o:["Kleines Molekül","Molekül aus vielen Grundeinheiten","Edelgas","Metallverbindung"],a:1,cat:"chemistry",diff:"mittel",hint:"Plastik ist ein Beispiel"},
+{q:"Was ist das Haber-Bosch-Verfahren?",o:["Herstellung von Schwefelsäure","Synthese von Ammoniak aus N₂ und H₂","Herstellung von Chlor","Spaltung von Wasser"],a:1,cat:"chemistry",diff:"schwer",hint:"Wichtigste Reaktion für Düngemittel"},
+{q:"Was ist Isomerie?",o:["Gleiche Formel, verschiedene Struktur","Verschiedene Formeln, gleiche Struktur","Zwei identische Moleküle","Reaktion zwischen Isomeren"],a:0,cat:"chemistry",diff:"schwer",hint:"C₄H₁₀ kann Butan oder Isobutan sein"},
+{q:"Was ist Elektronegativität?",o:["Fähigkeit Elektronen abzugeben","Fähigkeit Elektronen anzuziehen","Magnetische Eigenschaft","Leitfähigkeit"],a:1,cat:"chemistry",diff:"mittel",hint:"Fluor hat die höchste"},
+{q:"Was ist ein Amphoter?",o:["Reagiert nur mit Säuren","Reagiert nur mit Basen","Reagiert weder mit Säuren noch Basen","Kann als Säure und Base reagieren"],a:3,cat:"chemistry",diff:"schwer",hint:"Wasser ist ein Beispiel"},
+{q:"Was ist die Atommasse von Kohlenstoff?",o:["10","12","14","16"],a:1,cat:"chemistry",diff:"leicht",hint:"C-12 ist der häufigste Kohlenstoff-Isotop"},
+{q:"Was ist das chemische Symbol für Silber?",o:["Si","Sl","Sr","Ag"],a:3,cat:"chemistry",diff:"leicht",hint:"Argentum auf Lateinisch"},
+{q:"Was beschreibt das Bohr'sche Atommodell?",o:["Elektronen in Schalen um den Kern","Elektronen als Wolke","Kern aus Elektronen","Atome als massiver Ball"],a:0,cat:"chemistry",diff:"mittel",hint:"Wie ein Miniaturplanetensystem"},
+{q:"Was ist eine ionische Bindung?",o:["Elektronen werden geteilt","Elektronen werden übertragen","Protonen werden geteilt","Van-der-Waals-Kräfte"],a:1,cat:"chemistry",diff:"mittel",hint:"Zwischen Metall und Nichtmetall"},
+{q:"Was ist die Summenformel von Wasserstoffperoxid?",o:["H₂O","H₂O₂","HO","HO₂"],a:1,cat:"chemistry",diff:"mittel",hint:"Bleichmittel, ein Sauerstoff mehr als Wasser"},
+{q:"Was ist Sublimation?",o:["Flüssig zu Gas","Fest direkt zu Gas","Gas zu Fest","Flüssig zu Fest"],a:1,cat:"chemistry",diff:"mittel",hint:"Trockeneis ist ein Beispiel"},
+{q:"Was ist der Unterschied zwischen Atom und Molekül?",o:["Kein Unterschied","Molekül hat mehr Neutronen","Molekül besteht aus mehreren Atomen","Atom ist größer"],a:2,cat:"chemistry",diff:"leicht",hint:"H₂ ist ein Molekül, H ist ein Atom"},
+{q:"Was ist Valenz?",o:["Atomgewicht","Anzahl der Bindungen eines Atoms","Ladung des Kerns","Elektronenkonfiguration"],a:1,cat:"chemistry",diff:"mittel",hint:"Kohlenstoff hat Valenz 4"},
+{q:"Was ist das häufigste Element in der Erdkruste?",o:["Silizium","Eisen","Aluminium","Sauerstoff"],a:3,cat:"chemistry",diff:"mittel",hint:"Ca. 46% der Erdkruste"},
+
+// ── ALLGEMEINWISSEN ───────────────────────────────────────────────────────
+{q:"Wer schrieb 'Romeo und Julia'?",o:["Goethe","Schiller","Shakespeare","Dante"],a:2,cat:"general",diff:"leicht",hint:"Englischer Dramatiker der Elisabethanischen Ära"},
+{q:"In welchem Jahr fiel die Berliner Mauer?",o:["1987","1989","1991","1993"],a:1,cat:"general",diff:"leicht",hint:"Ein Herbst der deutschen Geschichte"},
+{q:"Wer war der erste Mensch auf dem Mond?",o:["Buzz Aldrin","Yuri Gagarin","Neil Armstrong","John Glenn"],a:2,cat:"general",diff:"leicht",hint:"'Ein kleiner Schritt für einen Menschen...'"},
+{q:"Was ist die größte Wüste der Welt?",o:["Sahara","Gobi","Antarktis","Arabische Wüste"],a:2,cat:"general",diff:"mittel",hint:"Kalt und eisig – keine Sanddünen"},
+{q:"Wer malte die Mona Lisa?",o:["Michelangelo","Raphael","Leonardo da Vinci","Donatello"],a:2,cat:"general",diff:"leicht",hint:"Florentiner Universalgenie der Renaissance"},
+{q:"In welchem Jahr begann der Erste Weltkrieg?",o:["1912","1914","1916","1918"],a:1,cat:"general",diff:"leicht",hint:"Nach dem Attentat in Sarajevo"},
+{q:"Was ist das schnellste Landtier?",o:["Löwe","Gepard","Gazelle","Pferd"],a:1,cat:"general",diff:"leicht",hint:"Bis zu 120 km/h in kurzen Sprints"},
+{q:"Wer entwickelte die Relativitätstheorie?",o:["Newton","Tesla","Einstein","Bohr"],a:2,cat:"general",diff:"leicht",hint:"E=mc²"},
+{q:"Wie viele Knochen hat ein erwachsener Mensch?",o:["186","206","226","246"],a:1,cat:"general",diff:"mittel",hint:"Babys haben mehr!"},
+{q:"Wer schrieb 'Faust'?",o:["Schiller","Kafka","Goethe","Heine"],a:2,cat:"general",diff:"leicht",hint:"Deutschlands bekanntestes literarisches Werk"},
+{q:"In welchem Land wurde Papier erfunden?",o:["Ägypten","Griechenland","China","Indien"],a:2,cat:"general",diff:"leicht",hint:"Ca. 105 n. Chr."},
+{q:"Was ist die Hauptsprache Brasiliens?",o:["Spanisch","Französisch","Portugiesisch","Englisch"],a:2,cat:"general",diff:"leicht",hint:"Brasilien war portugiesische Kolonie"},
+{q:"In welchem Jahr endete der Zweite Weltkrieg?",o:["1943","1944","1945","1946"],a:2,cat:"general",diff:"leicht",hint:"8. Mai in Europa, 2. September in Asien"},
+{q:"Wer erfand das Telefon?",o:["Edison","Tesla","Bell","Morse"],a:2,cat:"general",diff:"leicht",hint:"Alexander Graham – Patent 1876"},
+{q:"Was ist das häufigste Gas in der Erdatmosphäre?",o:["Sauerstoff","Kohlendioxid","Argon","Stickstoff"],a:3,cat:"general",diff:"leicht",hint:"Ca. 78% der Luft"},
+{q:"Welches ist das älteste noch bestehende Land?",o:["China","Japan","San Marino","Ägypten"],a:2,cat:"general",diff:"schwer",hint:"Seit 301 n. Chr., in den Apenninen"},
+{q:"Wie viele Zähne hat ein Erwachsener (mit Weisheitszähnen)?",o:["28","30","32","34"],a:2,cat:"general",diff:"mittel",hint:"8 Schneidezähne, 4 Eckzähne, 20 Backenzähne"},
+{q:"Was ist der Unterschied zwischen DNA und RNA?",o:["Keiner","DNA ist einsträngig, RNA doppelsträngig","DNA ist doppelsträngig, RNA einsträngig","DNA ist im Zytoplasma"],a:2,cat:"general",diff:"mittel",hint:"Desoxyribonukleinsäure vs. Ribonukleinsäure"},
+{q:"Wer war Kleopatra?",o:["Römische Kaiserin","Griechische Göttin","Ägyptische Königin","Persische Fürstin"],a:2,cat:"general",diff:"leicht",hint:"Letzte aktive Herrscherin des ptolemäischen Ägyptens"},
+{q:"Was ist die Fibonacci-Folge?",o:["Jede Zahl ist doppelt so groß","Jede Zahl ist die Summe der zwei vorherigen","Jede Zahl ist eine Primzahl","Geometrische Folge"],a:1,cat:"general",diff:"mittel",hint:"1, 1, 2, 3, 5, 8, 13..."},
+{q:"Wer erfand den Buchdruck?",o:["Gutenberg","Watt","Edison","Faraday"],a:0,cat:"general",diff:"leicht",hint:"Johannes – Mainz, ca. 1450"},
+{q:"Wie viele Beine hat eine Spinne?",o:["6","8","10","12"],a:1,cat:"general",diff:"leicht",hint:"Arachniden haben immer 8"},
+{q:"Was ist der größte Planet im Sonnensystem?",o:["Saturn","Uranus","Jupiter","Neptun"],a:2,cat:"general",diff:"leicht",hint:"Mehr als alle anderen Planeten zusammen"},
+{q:"Wer war Ludwig van Beethoven?",o:["Maler","Dichter","Komponist","Bildhauer"],a:2,cat:"general",diff:"leicht",hint:"Schrieb die 9. Symphonie – trotz Taubheit"},
+{q:"Was ist Photosynthese?",o:["Atmung der Pflanzen","Umwandlung von Licht in Zucker","Wurzelaufnahme","Transpiration"],a:1,cat:"general",diff:"leicht",hint:"Licht + CO₂ + H₂O → Zucker + O₂"},
+{q:"Wie heißt die Theorie über den Ursprung des Universums?",o:["Steady State","Inflation","Big Bang","String Theory"],a:2,cat:"general",diff:"leicht",hint:"Vor ca. 13,8 Milliarden Jahren"},
+{q:"Was ist die Magna Carta?",o:["Französische Revolution","Englische Verfassungsurkunde von 1215","Römisches Gesetz","Griechische Demokratie"],a:1,cat:"general",diff:"mittel",hint:"Begrenzte die Macht des englischen Königs"},
+{q:"Was ist das größte Tier der Welt?",o:["Elefant","Blauwal","Walhai","Riesenseeotter"],a:1,cat:"general",diff:"leicht",hint:"Bis zu 30m lang und 180 Tonnen schwer"},
+{q:"Was ist Osmose?",o:["Diffusion durch semipermeable Membran","Elektrolyse","Destillation","Filtration"],a:0,cat:"general",diff:"mittel",hint:"Wasser bewegt sich in Richtung höherer Konzentration"},
+{q:"Wer war Julius Caesar?",o:["Griechischer König","Persischer König","Römischer Feldherr und Diktator","Ägyptischer Pharao"],a:2,cat:"general",diff:"leicht",hint:"'Et tu, Brute?' – ermordet 44 v. Chr."},
+{q:"Wer erfand die Glühbirne?",o:["Tesla","Bell","Einstein","Edison"],a:3,cat:"general",diff:"leicht",hint:"Thomas Alva – Patent 1879"},
+{q:"Wie viele Kontinente hat die Erde?",o:["5","6","7","8"],a:2,cat:"general",diff:"leicht",hint:"Europa, Asien, Afrika, Amerika, Australien, Antarktis, Nord-/Südamerika"},
+{q:"Was ist der Unterschied zwischen Virus und Bakterium?",o:["Keiner","Virus ist größer","Bakterium hat keine eigene DNA","Viren haben keine eigene Zellstruktur"],a:3,cat:"general",diff:"mittel",hint:"Viren brauchen Wirtszellen zum Replizieren"},
+{q:"Was ist ein Palindrom?",o:["Wort mit vielen Vokalen","Wort das vorwärts und rückwärts gleich ist","Reimendes Wort","Altes Wort"],a:1,cat:"general",diff:"mittel",hint:"Beispiel: 'Racecar' oder 'Otto'"},
+{q:"Welches Element hat das Symbol Fe?",o:["Fluor","Francium","Eisen","Fermium"],a:2,cat:"general",diff:"leicht",hint:"Ferrum auf Lateinisch"},
+{q:"Was ist die längste je gemessene Zeit?",o:["Lichtjahr","Planck-Zeit","Äon","Hubble-Zeit"],a:2,cat:"general",diff:"schwer",hint:"Geologische Zeiteinheit: 1 Milliarde Jahre"},
+{q:"Wer schrieb 'Die Verwandlung'?",o:["Rilke","Kafka","Mann","Hesse"],a:1,cat:"general",diff:"mittel",hint:"Gregor Samsa erwacht als Ungeziefer"},
+{q:"Was ist das schwerste natürlich vorkommende Element?",o:["Uran","Plutonium","Blei","Osmium"],a:0,cat:"general",diff:"schwer",hint:"Atomnummer 92"},
+{q:"Was ist das menschliche Gehirn zu ca. 60% aus?",o:["Wasser","Fett","Protein","Kohlenhydraten"],a:1,cat:"general",diff:"schwer",hint:"Trockenmasse besteht hauptsächlich daraus"},
+{q:"Wann wurde das Internet erfunden?",o:["1969","1979","1989","1999"],a:0,cat:"general",diff:"mittel",hint:"ARPANET – Vorläufer des Internets"},
+{q:"Was ist die internationale Bezeichnung für Notfall?",o:["999","112","911","000"],a:1,cat:"general",diff:"mittel",hint:"EU-weit gültige Notrufnummer"},
+{q:"Was ist der Unterschied zwischen Meteoroid, Meteor und Meteorit?",o:["Gleich","Größenunterschiede","Meteoroid im All, Meteor in Atmosphäre, Meteorit am Boden","Verschiedene Zusammensetzungen"],a:2,cat:"general",diff:"mittel",hint:"Sternschnuppen sind Meteore"},
+{q:"Wer war der erste Mensch im Weltall?",o:["Neil Armstrong","Buzz Aldrin","Yuri Gagarin","John Glenn"],a:2,cat:"general",diff:"leicht",hint:"Sowjetischer Kosmonaut, 1961"},
+{q:"Was ist Cholesterin?",o:["Ein Vitamin","Eine Fettsäure","Ein Steroid-Lipid","Ein Protein"],a:2,cat:"general",diff:"schwer",hint:"Wichtig für Zellmembranen, kann aber Arterien verstopfen"},
+{q:"Welches ist das dünnste Material der Welt?",o:["Silizium","Kohlenstoff-Nanoröhren","Graphen","Diamant"],a:2,cat:"general",diff:"schwer",hint:"Nur eine Atomlage dick, aus Kohlenstoff"},
+];
+
+const DIFFS=['alle','leicht','mittel','schwer'];
+let selCats=CATS_DEF.map(c=>c.id);
+let selDiff='alle';
+let selCount=10;
+let qs=[];
+let cur=0,sc=0,ans=false,streak=0,maxStreak=0,ok=0,bad=0;
+let catStats={};
+let wrongQs=[];
+let isRepeat=false;
+let gs=JSON.parse(localStorage.getItem('qpro3')||'{"played":0,"best":0,"correct":0}');
+function saveGs(){localStorage.setItem('qpro3',JSON.stringify(gs));}
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function catCount(id){
+  return ALL_QS.filter(q=>q.cat===id&&(selDiff==='alle'||q.diff===selDiff)).length;
+}
+
+function initHome(){
+  document.getElementById('sPlayed').textContent=gs.played;
+  document.getElementById('sBest').textContent=gs.best?gs.best+'%':'–';
+  document.getElementById('sCorrect').textContent=gs.correct;
+  document.getElementById('catGrid').innerHTML=CATS_DEF.map(c=>`
+    <div class="cat-btn on" id="cat_${c.id}" onclick="toggleCat('${c.id}')">
+      <div class="cat-icon">${c.icon}</div>
+      <div class="cat-lbl">${c.label}</div>
+      <div class="cat-count" id="catc_${c.id}">${ALL_QS.filter(q=>q.cat===c.id).length} Fragen</div>
+    </div>`).join('');
+  document.getElementById('diffRow').innerHTML=DIFFS.map(d=>`
+    <button class="diff-chip${d==='alle'?' on':''}" id="diff_${d}" onclick="setDiff('${d}')">${d[0].toUpperCase()+d.slice(1)}</button>`).join('');
+}
+
+function toggleCat(id){
+  if(selCats.includes(id)){
+    if(selCats.length===1)return;
+    selCats=selCats.filter(c=>c!==id);
+    document.getElementById('cat_'+id).classList.remove('on');
+  }else{
+    selCats.push(id);
+    document.getElementById('cat_'+id).classList.add('on');
+  }
+}
+
+function setDiff(d){
+  selDiff=d;
+  document.querySelectorAll('.diff-chip').forEach(b=>b.classList.remove('on'));
+  document.getElementById('diff_'+d).classList.add('on');
+  CATS_DEF.forEach(c=>{
+    const el=document.getElementById('catc_'+c.id);
+    if(el)el.textContent=ALL_QS.filter(q=>q.cat===c.id&&(d==='alle'||q.diff===d)).length+' Fragen';
+  });
+}
+
+function setCount(n){
+  selCount=n;
+  [10,20,30].forEach(x=>document.getElementById('cnt'+x).classList.toggle('on',x===n));
+}
+
+function startQuiz(repeatList){
+  isRepeat=!!repeatList;
+  let pool;
+  if(repeatList){
+    pool=repeatList;
+  }else{
+    pool=ALL_QS.filter(q=>selCats.includes(q.cat));
+    if(selDiff!=='alle')pool=pool.filter(q=>q.diff===selDiff);
+    if(!pool.length){alert('Keine Fragen für diese Auswahl!');return;}
+  }
+  qs=shuffle(pool).slice(0,Math.min(isRepeat?pool.length:selCount,pool.length));
+  cur=0;sc=0;ans=false;streak=0;maxStreak=0;ok=0;bad=0;catStats={};wrongQs=[];
+  showScreen('quizScreen');
+  renderQ();
+}
+
+function renderQ(){
+  const q=qs[cur];
+  const pct=Math.round((cur/qs.length)*100);
+  document.getElementById('qCtr').textContent=`${cur+1}/${qs.length}`;
+  document.getElementById('progFill').style.width=pct+'%';
+  document.getElementById('scorePill').textContent=sc+' Pkt';
+  document.getElementById('nextFab').style.display='none';
+  if(streak>=2){document.getElementById('streakEl').style.display='inline-flex';document.getElementById('streakNum').textContent=streak;}
+  else document.getElementById('streakEl').style.display='none';
+  const catObj=CATS_DEF.find(c=>c.id===q.cat)||{label:q.cat,icon:'🧠'};
+  const isFlag=q.cat==='flags';
+  document.getElementById('quizBody').innerHTML=`
+    <div><div class="cat-chip">${catObj.icon} ${catObj.label}<span class="d-chip d-${q.diff}">${q.diff}</span></div></div>
+    ${isFlag?`<div class="flag-box">${q.flag||''}</div>`:''}
+    <div class="q-box">${isFlag?'Welches Land hat diese Flagge?':q.q}</div>
+    <div class="opts" id="opts">
+      ${q.o.map((o,i)=>`<button class="opt" id="opt${i}" onclick="pick(${i})"><div class="opt-l">${String.fromCharCode(65+i)}</div><span>${o}</span></button>`).join('')}
+    </div>
+    <div id="fb"></div><div class="spacer"></div>`;
+}
+
+function pick(idx){
+  if(ans)return;
+  ans=true;
+  const q=qs[cur];
+  const isOk=idx===q.a;
+  if(isOk){sc++;ok++;streak++;if(streak>maxStreak)maxStreak=streak;}
+  else{bad++;streak=0;wrongQs.push(q);}
+  if(!catStats[q.cat])catStats[q.cat]={c:0,t:0};
+  catStats[q.cat].t++;
+  if(isOk)catStats[q.cat].c++;
+  for(let i=0;i<q.o.length;i++){
+    const b=document.getElementById('opt'+i);
+    if(!b)continue;
+    b.disabled=true;
+    if(i===q.a)b.classList.add('correct');
+    else if(i===idx&&!isOk)b.classList.add('wrong');
+  }
+  const fb=document.getElementById('fb');
+  fb.className=`fb ${isOk?'correct':'wrong'}`;
+  fb.innerHTML=isOk?`✓ Richtig! ${q.hint}`:`✗ Falsch. Richtig: <strong>${q.o[q.a]}</strong><br><span style="font-size:12px;opacity:.8">${q.hint}</span>`;
+  document.getElementById('scorePill').textContent=sc+' Pkt';
+  if(streak>=2){document.getElementById('streakEl').style.display='inline-flex';document.getElementById('streakNum').textContent=streak;}
+  document.getElementById('nextFab').style.display='block';
+  document.getElementById('nextFab').textContent=cur+1<qs.length?'Weiter →':'Auswerten';
+}
+
+function nextQ(){
+  cur++;ans=false;
+  if(cur>=qs.length){
+    if(wrongQs.length>0&&!isRepeat){
+      document.getElementById('repeatSub').textContent=`Du hast ${wrongQs.length} Frage${wrongQs.length>1?'n':''} falsch beantwortet. Möchtest du diese nochmal üben?`;
+      document.getElementById('repeatModal').style.display='block';
+    }else{
+      showResultFinal();
+    }
+  }else renderQ();
+}
+
+function repeatWrong(){
+  document.getElementById('repeatModal').style.display='none';
+  startQuiz(wrongQs);
+}
+
+function showResultFinal(){
+  document.getElementById('repeatModal').style.display='none';
+  const pct=Math.round((sc/qs.length)*100);
+  if(!isRepeat){gs.played++;gs.correct+=ok;if(pct>gs.best)gs.best=pct;saveGs();}
+  document.getElementById('sPlayed').textContent=gs.played;
+  document.getElementById('sBest').textContent=gs.best+'%';
+  document.getElementById('sCorrect').textContent=gs.correct;
+  const em=pct===100?'🏆':pct>=80?'🌟':pct>=60?'👍':pct>=40?'📚':'🌱';
+  const lbl=pct===100?'Perfekt!':pct>=80?'Sehr gut!':pct>=60?'Gut gemacht!':pct>=40?'Weiter so!':'Noch üben!';
+  const catRows=Object.entries(catStats).map(([id,s])=>{
+    const c=CATS_DEF.find(x=>x.id===id)||{label:id,icon:'🧠'};
+    const p=Math.round((s.c/s.t)*100);
+    return `<div class="cat-res-row"><div class="cat-res-lbl">${c.icon} ${c.label}</div><div class="cat-res-track"><div class="cat-res-fill" style="width:${p}%"></div></div><div class="cat-res-pct">${p}%</div></div>`;
+  }).join('');
+  const wrongItems=wrongQs.slice(0,5).map(q=>{
+    const isFlag=q.cat==='flags';
+    return `<div class="wrong-item"><strong>${isFlag?q.flag+' '+q.o[q.a]:q.q}</strong>Richtige Antwort: ${q.o[q.a]}</div>`;
+  }).join('');
+  document.getElementById('resInner').innerHTML=`
+    <div class="res-emoji">${em}</div>
+    <div class="res-title">${lbl}</div>
+    <div class="res-sub">${isRepeat?'Wiederholung':'Runde beendet'} · ${pct}% richtig</div>
+    <div class="res-score">${sc}/${qs.length}</div>
+    <div class="res-lbl">Punkte</div>
+    ${maxStreak>=3?`<div class="streak-banner">🔥 Bester Streak: ${maxStreak} in Folge!</div>`:''}
+    <div class="res-grid">
+      <div class="res-card"><div class="res-card-val" style="color:var(--green)">${ok}</div><div class="res-card-lbl">Richtig</div></div>
+      <div class="res-card"><div class="res-card-val" style="color:var(--red)">${bad}</div><div class="res-card-lbl">Falsch</div></div>
+      <div class="res-card"><div class="res-card-val" style="color:var(--accent)">${pct}%</div><div class="res-card-lbl">Quote</div></div>
+    </div>
+    ${catRows?`<div class="cat-results"><div class="cat-res-title">Kategorien</div>${catRows}</div>`:''}
+    ${wrongItems?`<div class="wrong-list"><div class="wrong-title">Falsch beantwortet</div>${wrongItems}${wrongQs.length>5?`<div style="font-size:12px;color:var(--text3);margin-top:6px">...und ${wrongQs.length-5} weitere</div>`:''}</div>`:''}
+    <div class="res-btns">
+      <button class="btn-p" onclick="startQuiz()">Neue Runde</button>
+      ${wrongQs.length>0?`<button class="btn-s" onclick="startQuiz(wrongQs)">Fehler wiederholen (${wrongQs.length})</button>`:''}
+      <button class="btn-s" onclick="goHome()">Kategorien ändern</button>
+    </div>
+    <div style="height:16px"></div>`;
+  showScreen('resultScreen');
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+function goHome(){showScreen('homeScreen');}
+initHome();
+</script>
+</body>
+</html>
